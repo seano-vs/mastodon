@@ -1,0 +1,60 @@
+import { render, screen } from '@/testing/rendering';
+
+import { StatusEvent } from './event';
+
+const event = {
+  name: 'Central Park cleanup',
+  starts_at: '2026-12-05T15:30:00.000Z',
+  time_zone: 'America/New_York',
+  location: 'Bethesda Terrace, Central Park',
+};
+
+const renderEvent = (overrides: Partial<typeof event> = {}) =>
+  render(
+    <StatusEvent
+      event={{ ...event, ...overrides }}
+      uri='https://example.com/users/alice/statuses/1'
+      url='https://example.com/@alice/1'
+    />,
+  );
+
+describe('<StatusEvent />', () => {
+  it('shows the title and location', () => {
+    renderEvent();
+
+    expect(screen.getByText('Central Park cleanup')).toBeTruthy();
+    expect(screen.getByText('Bethesda Terrace, Central Park')).toBeTruthy();
+  });
+
+  it("shows the start time in the event's time zone", () => {
+    renderEvent();
+
+    expect(screen.getByRole('time').textContent).toMatch(/10:30\s?AM EST/);
+  });
+
+  it("adds the reader's own time when it differs", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...new Intl.DateTimeFormat().resolvedOptions(),
+      timeZone: 'Europe/London',
+    });
+
+    renderEvent();
+
+    expect(screen.getByRole('time').textContent).toMatch(/your time/);
+    vi.restoreAllMocks();
+  });
+
+  it("falls back to the reader's time zone when the event has none", () => {
+    renderEvent({ time_zone: null as unknown as string });
+
+    expect(screen.getByRole('time').textContent).not.toMatch(/your time/);
+  });
+
+  it('offers a calendar file', () => {
+    renderEvent();
+
+    expect(
+      screen.getByRole('link', { name: 'Add to calendar' }),
+    ).toHaveProperty('href', expect.stringMatching(/^data:text\/calendar/));
+  });
+});

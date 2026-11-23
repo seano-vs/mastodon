@@ -413,6 +413,10 @@ const screenReaderMessages = defineMessages({
     defaultMessage: 'Contains quote',
   },
   boosted: { id: 'status.reblogged_by', defaultMessage: '{name} boosted' },
+  contains_event: {
+    id: 'status.contains_event',
+    defaultMessage: 'Event: {name}, {date}',
+  },
 });
 
 const domParser = new DOMParser();
@@ -454,6 +458,15 @@ export function useTextForScreenReader({
         ? status.account.acct.split('@')[0]
         : displayName,
       contentText,
+      status.event && !status.hidden
+        ? intl.formatMessage(screenReaderMessages.contains_event, {
+            name: status.event.name,
+            date: intl.formatDate(status.event.starts_at, {
+              dateStyle: 'full',
+              timeStyle: 'short',
+            }),
+          })
+        : undefined,
       status.quote
         ? intl.formatMessage(screenReaderMessages.contains_quote)
         : undefined,
