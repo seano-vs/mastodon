@@ -41,5 +41,15 @@ RSpec.describe 'Statuses' do
       expect(head_meta_content('og:locale')).to eq 'ca'
       expect(head_meta_content('og:description')).to eq status_text
     end
+
+    it 'describes an event-only post using its event' do
+      account = Fabricate(:account, username: 'alice', display_name: 'Alice')
+      status = Fabricate(:status, account: account, text: '', event: Fabricate.build(:event, name: 'Central Park cleanup', starts_at: '2026-12-05T15:30:00Z'))
+
+      get "/@#{account.username}/#{status.id}"
+
+      expect(response.parsed_body.at('title').text).to include 'Central Park cleanup'
+      expect(head_meta_content('og:description')).to include 'Central Park cleanup · Dec 05, 2026, 10:30 EST · Central Park'
+    end
   end
 end

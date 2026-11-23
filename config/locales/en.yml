@@ -1891,8 +1891,10 @@ en:
     go_home: Go home
     noscript_html: To use the Mastodon web application, please enable JavaScript. Alternatively, try one of the <a href="%{apps_path}">native apps</a> for Mastodon for your platform.
   events:
+    cancelled: Cancelled
     errors:
       poll_conflict: A post cannot have both an event and a poll
+    online: Online
   existing_username_validator:
     not_found: could not find a local user with that username
     not_found_multiple: could not find %{usernames}

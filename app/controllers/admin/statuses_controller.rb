@@ -66,7 +66,7 @@ module Admin
     end
 
     def preload_columns
-      [:application, :preloadable_poll, :media_attachments, active_mentions: :account]
+      [:application, :event, :preloadable_poll, :media_attachments, active_mentions: :account]
     end
 
     def filter_params

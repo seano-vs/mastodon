@@ -46,6 +46,24 @@ module StatusesHelper
     status.preloadable_poll.options.map { |o| "[ ] #{o}" }.join("\n")
   end
 
+  def event_summary(event)
+    name = event.cancelled? ? "#{event.name} (#{t('events.cancelled')})" : event.name
+    location = event.location.presence || (t('events.online') if event.online?)
+
+    [name, event_time_summary(event), location].compact_blank.join(' · ')
+  end
+
+  def event_time_summary(event)
+    time_zone = event.time_zone.presence || 'UTC'
+    starts_at = event.starts_at.in_time_zone(time_zone)
+    return l(starts_at, format: :with_time_zone) if event.ends_at.nil?
+
+    ends_at = event.ends_at.in_time_zone(time_zone)
+    ends_at = l(ends_at, format: ends_at.to_date == starts_at.to_date ? :time : :default)
+
+    "#{l(starts_at)} – #{ends_at} #{starts_at.strftime('%Z')}"
+  end
+
   def status_classnames(status, is_quote)
     if is_quote
       'status--is-quote'
@@ -60,6 +78,7 @@ module StatusesHelper
     if status.spoiler_text.blank?
       components << status.text
       components << poll_summary(status)
+      components << event_summary(status.event) if status.with_event?
     end
 
     components.compact_blank.join("\n\n")
