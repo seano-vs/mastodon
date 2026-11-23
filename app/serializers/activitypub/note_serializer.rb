@@ -4,7 +4,7 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   include FormattingHelper
   include JsonLdHelper
 
-  context_extensions :atom_uri, :conversation, :sensitive, :voters_count, :quotes, :interaction_policies
+  context_extensions :atom_uri, :conversation, :sensitive, :voters_count, :quotes, :interaction_policies, :events
 
   attributes :id, :type, :summary,
              :in_reply_to, :published, :url,
@@ -26,10 +26,19 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   has_many :poll_options, key: :one_of, if: :poll_and_not_multiple?
   has_many :poll_options, key: :any_of, if: :poll_and_multiple?
 
-  attribute :end_time, if: :poll_and_expires?
+  # Polls and events cannot be combined, so they share `endTime`
+  attribute :end_time, if: :end_time?
   attribute :closed, if: :poll_and_expired?
 
   attribute :voters_count, if: :poll_and_voters_count?
+
+  attribute :name, if: :event?
+  attribute :start_time, if: :event?
+  attribute :timezone, if: :event_time_zone?
+  attribute :location, if: :event_location?
+  attribute :event_status, if: :event?
+  attribute :join_mode, if: :event?
+  has_one :event_banner, key: :image, if: :event_banner?
 
   attribute :quote, if: :quote?
   attribute :quote, key: :_misskey_quote, if: :serializable_quote?
@@ -43,7 +52,13 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   end
 
   def type
-    object.preloadable_poll ? 'Question' : 'Note'
+    if object.preloadable_poll
+      'Question'
+    elsif object.event
+      'Event'
+    else
+      'Note'
+    end
   end
 
   def summary
@@ -192,7 +207,13 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
     object.preloadable_poll.expires_at.iso8601
   end
 
-  alias end_time closed
+  def end_time
+    object.preloadable_poll ? closed : object.event.ends_at.iso8601
+  end
+
+  def end_time?
+    poll_and_expires? || object.event&.ends_at.present?
+  end
 
   def voters_count
     object.preloadable_poll.voters_count
@@ -208,6 +229,57 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
 
   def poll_and_voters_count?
     object.preloadable_poll&.voters_count
+  end
+
+  def event?
+    object.event.present?
+  end
+
+  def event_time_zone?
+    object.event&.time_zone.present?
+  end
+
+  # Online events without a link are still marked as online
+  def event_location?
+    object.event.present? && (object.event.online? || object.event.location.present?)
+  end
+
+  def name
+    object.event.name
+  end
+
+  def start_time
+    object.event.starts_at.iso8601
+  end
+
+  def timezone
+    object.event.time_zone
+  end
+
+  def location
+    if object.event.online?
+      { type: 'VirtualLocation', url: object.event.location }.compact
+    else
+      { type: 'Place', name: object.event.location }
+    end
+  end
+
+  def event_status
+    object.event.cancelled? ? 'EventCancelled' : 'EventScheduled'
+  end
+
+  # The first image attached to an event post is its banner
+  def event_banner
+    object.ordered_media_attachments.find(&:image?)
+  end
+
+  def event_banner?
+    event? && event_banner.present?
+  end
+
+  # Mastodon does not handle RSVPs, as recommended by FEP-8a8e
+  def join_mode
+    'none'
   end
 
   def quote?

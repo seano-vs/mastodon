@@ -126,4 +126,74 @@ RSpec.describe ActivityPub::NoteSerializer do
       })
     end
   end
+
+  context 'with an event' do
+    let!(:event) { Fabricate(:event, status: parent) }
+
+    it 'has the expected shape (using FEP-8a8e)' do
+      expect(subject).to include({
+        'type' => 'Event',
+        'name' => 'Central Park cleanup',
+        'startTime' => event.starts_at.iso8601,
+        'timezone' => 'America/New_York',
+        'location' => { 'type' => 'Place', 'name' => 'Central Park' },
+        'eventStatus' => 'EventScheduled',
+        'joinMode' => 'none',
+      })
+      expect(subject).to_not include('endTime', 'image')
+    end
+
+    context 'with an end time, cancelled' do
+      let!(:event) { Fabricate(:event, status: parent, ends_at: 3.days.from_now.change(usec: 0) + 2.hours, cancelled: true) }
+
+      it 'includes them' do
+        expect(subject).to include({
+          'endTime' => event.ends_at.iso8601,
+          'eventStatus' => 'EventCancelled',
+        })
+      end
+    end
+
+    context 'when online' do
+      let!(:event) { Fabricate(:event, status: parent, online: true, location: 'https://meet.example.com/nyc-parks') }
+
+      it 'uses a virtual location' do
+        expect(subject).to include({
+          'location' => { 'type' => 'VirtualLocation', 'url' => 'https://meet.example.com/nyc-parks' },
+        })
+      end
+    end
+
+    context 'when online without a link' do
+      let!(:event) { Fabricate(:event, status: parent, online: true, location: nil) }
+
+      it 'still marks it as online' do
+        expect(subject).to include({ 'location' => { 'type' => 'VirtualLocation' } })
+      end
+    end
+
+    context 'with an image attached' do
+      let!(:media) { Fabricate(:media_attachment, account: account, status: parent, type: :image, description: 'Volunteers at Bethesda Terrace') }
+
+      before { parent.update!(ordered_media_attachment_ids: [media.id]) }
+
+      it 'uses it as the banner' do
+        expect(subject['image']).to include(
+          'type' => 'Document',
+          'url' => end_with(media.file.url(:original, false)),
+          'name' => 'Volunteers at Bethesda Terrace'
+        )
+      end
+    end
+  end
+
+  context 'with a poll that expires' do
+    let!(:poll) { Fabricate(:poll, status: parent) }
+
+    before { parent.update!(poll_id: poll.id) }
+
+    it 'still uses `endTime` for the poll' do
+      expect(subject).to include({ 'type' => 'Question', 'endTime' => poll.expires_at.iso8601 })
+    end
+  end
 end

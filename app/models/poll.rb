@@ -41,6 +41,7 @@ class Poll < ApplicationRecord
   validates :expires_at, presence: true, if: :local?
   validates_with PollOptionsValidator, if: :local?
   validates_with PollExpirationValidator, if: -> { local? && expires_at_changed? }
+  validate :validate_no_event, if: :local?
 
   before_validation :prepare_options, if: :local?
   before_validation :prepare_votes_count
@@ -91,6 +92,10 @@ class Poll < ApplicationRecord
   end
 
   private
+
+  def validate_no_event
+    errors.add(:base, I18n.t('events.errors.poll_conflict')) if status&.event.present?
+  end
 
   def prepare_cached_tallies
     self.cached_tallies = options.map { 0 } if cached_tallies.empty?

@@ -33,6 +33,12 @@ module ContextHelper
       'showMedia' => 'toot:showMedia',
       'showRepliesInMedia' => 'toot:showRepliesInMedia',
     },
+    events: {
+      'timezone' => 'https://w3id.org/fep/8a8e/timezone',
+      'joinMode' => 'https://w3id.org/fep/8a8e/joinMode',
+      'eventStatus' => 'https://w3id.org/fep/8a8e/eventStatus',
+      'VirtualLocation' => 'https://schema.org/VirtualLocation',
+    },
     quote_requests: { 'QuoteRequest' => 'https://w3id.org/fep/044f#QuoteRequest' },
     quotes: {
       'quote' => { '@id' => 'https://w3id.org/fep/044f#quote', '@type' => '@id' },

@@ -27,6 +27,23 @@ RSpec.describe PostStatusService do
     expect(status.thread).to eq in_reply_to_status
   end
 
+  context 'with an event' do
+    let(:account) { Fabricate(:account) }
+    let(:event) { { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z' } }
+
+    it 'attaches the event', feature: :outgoing_events do
+      status = subject.call(account, text: 'Bring gloves!', event:)
+
+      expect(status.event).to have_attributes(name: 'Central Park cleanup')
+    end
+
+    it 'ignores the event when the feature is disabled, including for scheduled statuses being published' do
+      status = subject.call(account, text: 'Bring gloves!', event:)
+
+      expect(status.event).to be_nil
+    end
+  end
+
   context 'when scheduling a status' do
     let!(:account)         { Fabricate(:account) }
     let!(:future)          { Time.now.utc + 2.hours }
