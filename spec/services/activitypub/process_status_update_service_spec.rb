@@ -523,6 +523,65 @@ RSpec.describe ActivityPub::ProcessStatusUpdateService do
       end
     end
 
+    context 'with an event' do
+      let!(:status) { Fabricate(:status, text: 'Bring gloves!', uri: 'https://example.com/statuses/1234', account: Fabricate(:account, domain: 'example.com')) }
+      let(:event_payload) do
+        {
+          '@context': 'https://www.w3.org/ns/activitystreams',
+          id: 'https://example.com/statuses/1234',
+          type: 'Event',
+          name: 'Central Park cleanup',
+          content: 'Bring gloves!',
+          startTime: '2026-12-12T15:30:00Z',
+          location: { type: 'Place', name: 'Bethesda Terrace' },
+        }
+      end
+
+      before { Fabricate(:event, status:) }
+
+      context 'when only the event changes in an explicit update' do
+        let(:payload) { event_payload.merge(updated: '2021-09-08T22:39:25Z') }
+
+        it 'updates the event without recording an edit' do
+          expect { subject.call(status, json, json) }
+            .to change { status.event.reload.starts_at }.to('2026-12-12T15:30:00Z'.to_datetime)
+            .and(change { status.event.reload.location }.to('Bethesda Terrace'))
+
+          expect(status.reload.edits).to be_empty
+          expect(status).to_not be_edited
+        end
+      end
+
+      context 'when the event is removed in an explicit update' do
+        let(:payload) { { '@context': 'https://www.w3.org/ns/activitystreams', id: 'https://example.com/statuses/1234', type: 'Note', content: 'Cancelled', updated: '2021-09-08T22:39:25Z' } }
+
+        it 'removes the event' do
+          subject.call(status, json, json)
+
+          expect(status.reload.event).to be_nil
+          expect(status.text).to eq 'Cancelled'
+        end
+      end
+
+      context 'when the event changes in an implicit update' do
+        let(:payload) { event_payload }
+
+        it 'updates the event' do
+          expect { subject.call(status, json, json) }
+            .to change { status.event.reload.starts_at }.to('2026-12-12T15:30:00Z'.to_datetime)
+        end
+      end
+
+      context 'when the event is missing from an implicit update' do
+        let(:payload) { event_payload.except(:startTime) }
+
+        it 'keeps the event' do
+          expect { subject.call(status, json, json) }
+            .to_not(change { status.reload.event })
+        end
+      end
+    end
+
     it 'creates edit history and sets edit timestamp' do
       subject.call(status, json, json)
       expect(status.edits.reload.map(&:text))
