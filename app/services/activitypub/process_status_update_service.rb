@@ -20,6 +20,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     @account                   = status.account
     @media_attachments_changed = false
     @poll_changed              = false
+    @event_changed             = false
     @quote_changed             = false
     @request_id                = request_id
     @quote                     = nil
@@ -52,6 +53,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
         update_media_attachments!
         update_interaction_policies!
         update_poll!
+        update_event!
         update_immediate_attributes!
         update_metadata!
         update_counts!
@@ -62,6 +64,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
       download_media_files!
       queue_poll_notifications!
 
+      broadcast_updates! if @event_changed && !significant_changes?
       next unless significant_changes?
 
       reset_preview_card!
@@ -75,12 +78,13 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     with_redis_lock("create:#{@uri}") do
       update_interaction_policies!
       update_poll!(allow_significant_changes: false)
+      update_event!(allow_removal: false)
       queue_poll_notifications!
       update_quote_approval!
       update_counts!
     end
 
-    broadcast_updates! if @status.quote&.state_previously_changed?
+    broadcast_updates! if @status.quote&.state_previously_changed? || @event_changed
   end
 
   def update_interaction_policies!
@@ -176,6 +180,23 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
       previous_poll.destroy!
       @poll_changed = true
       @status.poll_id = nil
+    end
+  end
+
+  # Event changes are not recorded in the edit history, so they do not count
+  # as significant changes on their own
+  def update_event!(allow_removal: true)
+    event_parser = ActivityPub::Parser::EventParser.new(@json)
+
+    if event_parser.valid?
+      event = @status.event || @status.build_event
+      event.assign_attributes(event_parser.attributes)
+      @event_changed = event.changed?
+      event.save!
+    elsif @status.event.present? && allow_removal
+      @status.event.destroy!
+      @status.reload_event
+      @event_changed = true
     end
   end
 
