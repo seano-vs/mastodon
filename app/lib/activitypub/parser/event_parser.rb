@@ -1,0 +1,131 @@
+# frozen_string_literal: true
+
+# Parses the event-specific properties of an `Event` object, following
+# FEP-8a8e: https://w3id.org/fep/8a8e
+class ActivityPub::Parser::EventParser
+  include JsonLdHelper
+
+  # `eventStatus` is used by FEP-8a8e, `status` by Mobilizon
+  CANCELLED_STATUSES = %w(EventCancelled CANCELLED).freeze
+
+  def initialize(json)
+    @json = json
+  end
+
+  def valid?
+    equals_or_includes?(@json['type'], 'Event') && name.present? && starts_at.present?
+  end
+
+  def attributes
+    { name:, starts_at:, ends_at:, time_zone:, location:, online: online?, cancelled: cancelled? }
+  end
+
+  def name
+    name = @json['name'].presence || (@json['nameMap'].values.first if @json['nameMap'].is_a?(Hash))
+    # Truncate rather than error out to avoid missing the post entirely
+    name[0, Event::NAME_LENGTH_HARD_LIMIT] if name.is_a?(String)
+  end
+
+  def starts_at
+    parse_time(@json['startTime'])
+  end
+
+  # An end time is only kept when it is meant to be displayed, as FEP-8a8e
+  # requires one even for open-ended events
+  def ends_at
+    return if [false, 'false'].include?(@json['displayEndTime'])
+
+    ends_at = parse_time(@json['endTime'])
+    ends_at if ends_at.present? && starts_at.present? && ends_at > starts_at
+  end
+
+  def time_zone
+    @json['timezone'] if @json['timezone'].is_a?(String)
+  end
+
+  def online?
+    if primary_location.nil?
+      @json['isOnline'] == true
+    else
+      virtual_location?(primary_location)
+    end
+  end
+
+  # For online events, this is a link to where the event takes place
+  def location
+    if primary_location.nil?
+      online_link if online?
+    elsif virtual_location?(primary_location)
+      http_url(primary_location['url'])
+    else
+      place_text(primary_location)
+    end
+  end
+
+  def cancelled?
+    @json.values_at('eventStatus', 'status', 'ical:status').any? do |value|
+      value.is_a?(String) && CANCELLED_STATUSES.include?(value.split(%r{[/#]}).last)
+    end
+  end
+
+  # FEP-8a8e puts the event's banner or flyer in `image`, which is returned
+  # in the shape of an attachment
+  def banner
+    image = as_array(@json['image']).first
+    url = image.is_a?(Hash) ? url_to_href(image['url']) : image
+    return if http_url(url).nil?
+
+    { 'type' => 'Image', 'url' => url, 'name' => (image['name'] if image.is_a?(Hash)) }.compact
+  end
+
+  private
+
+  def parse_time(value)
+    return unless value.is_a?(String)
+
+    datetime = value.to_datetime
+    datetime if datetime.present? && (0..9999).cover?(datetime.year)
+  rescue ArgumentError
+    nil
+  end
+
+  # Only the first usable location is kept, as recommended for applications
+  # that do not support multiple locations
+  def primary_location
+    return @primary_location if defined?(@primary_location)
+
+    @primary_location = as_array(@json['location']).find do |item|
+      item.is_a?(Hash) && (virtual_location?(item) || place_text(item).present?)
+    end
+  end
+
+  def virtual_location?(item)
+    equals_or_includes?(item['type'], 'VirtualLocation')
+  end
+
+  def place_text(place)
+    text = [place['name'], address(place['address'])].grep(String).compact_blank.uniq.join(', ')
+    text[0, Event::LOCATION_LENGTH_HARD_LIMIT].presence
+  end
+
+  def address(value)
+    case value
+    when String
+      value
+    when Hash
+      value.values_at('streetAddress', 'addressLocality', 'addressRegion', 'addressCountry').grep(String).compact_blank.join(', ')
+    end
+  end
+
+  # Mobilizon has no location for online events, and links to them instead
+  def online_link
+    links = as_array(@json['attachment']).select { |item| item.is_a?(Hash) && equals_or_includes?(item['type'], 'Link') }
+    links.filter_map { |link| http_url(link['href']) }.first
+  end
+
+  def http_url(value)
+    return unless value.is_a?(String) && value.start_with?('https://', 'http://')
+
+    value[0, Event::LOCATION_LENGTH_HARD_LIMIT]
+  end
+end

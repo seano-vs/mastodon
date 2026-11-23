@@ -1,0 +1,49 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/fep/8a8e",
+    "https://w3id.org/fep/2fa1",
+    "https://schema.org",
+    "https://purl.archive.org/miscellany"
+  ],
+  "type": "Event",
+  "attributedTo": "https://lauti.example/",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "joinMode": "none",
+  "displayEndTime": "false",
+  "eventStatus": "EventCancelled",
+  "id": "https://lauti.example/event/0",
+  "url": "https://lauti.example/event/0",
+  "timezone": "America/New_York",
+  "location": {
+    "address": "95 Prospect Park West, Brooklyn, NY",
+    "name": "Prospect Park Bandshell",
+    "type": "Place"
+  },
+  "name": "Summer concert",
+  "content": "Free outdoor concert in Prospect Park.",
+  "organizers": {
+    "totalItems": 1,
+    "items": [
+      {
+        "name": "Friends of Prospect Park"
+      }
+    ]
+  },
+  "startTime": "2027-07-04T23:00:00Z",
+  "endTime": "2027-07-05T01:00:00Z",
+  "tag": [
+    {
+      "type": "Hashtag",
+      "name": "#prospectpark",
+      "href": "https://lauti.example/?tags=prospectpark"
+    }
+  ],
+  "image": {
+    "type": "Image",
+    "url": "https://lauti.example/api/v1/media/concert.jpg",
+    "name": "A crowd at the bandshell"
+  }
+}

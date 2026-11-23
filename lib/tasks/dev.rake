@@ -446,6 +446,51 @@ namespace :dev do
         quote_approval_policy: InteractionPolicy::POLICY_FLAGS[:public]
       ).find_or_create_by!(id: 10_000_030)
 
+      Status.create_with(
+        text: '<p>Help us clean up Central Park before the holidays! Gloves, bags and hot cocoa are provided. Meet by the Angel of the Waters fountain.</p>',
+        account: remote_account,
+        visibility: :public,
+        uri: 'https://example.org/foo/bar/events/1',
+        url: 'https://example.org/foo/bar/events/1',
+        event_attributes: {
+          name: 'Central Park volunteer cleanup',
+          starts_at: 1.week.from_now.in_time_zone('America/New_York').change(hour: 10),
+          ends_at: 1.week.from_now.in_time_zone('America/New_York').change(hour: 13),
+          time_zone: 'America/New_York',
+          location: 'Bethesda Terrace, Central Park, New York, NY',
+        }
+      ).find_or_create_by!(id: 10_000_033)
+
+      Status.create_with(
+        text: '<p>Our monthly call to plan cleanups across the five boroughs.</p>',
+        account: remote_account,
+        visibility: :public,
+        uri: 'https://example.org/foo/bar/events/2',
+        url: 'https://example.org/foo/bar/events/2',
+        event_attributes: {
+          name: 'NYC parks volunteers monthly call',
+          starts_at: 2.weeks.from_now.in_time_zone('America/New_York').change(hour: 19, min: 30),
+          time_zone: 'America/New_York',
+          location: 'https://meet.example.com/nyc-parks-volunteers',
+          online: true,
+        }
+      ).find_or_create_by!(id: 10_000_034)
+
+      Status.create_with(
+        text: '<p>Free outdoor concert at the Prospect Park Bandshell.</p>',
+        account: remote_account,
+        visibility: :public,
+        uri: 'https://example.org/foo/bar/events/3',
+        url: 'https://example.org/foo/bar/events/3',
+        event_attributes: {
+          name: 'Summer concert',
+          starts_at: 3.weeks.from_now.in_time_zone('America/New_York').change(hour: 19),
+          time_zone: 'America/New_York',
+          location: 'Prospect Park Bandshell, Brooklyn, NY',
+          cancelled: true,
+        }
+      ).find_or_create_by!(id: 10_000_035)
+
       showcase_collection = Collection.create_with(
         account: showcase_account,
         name: 'Showcase Collection',
