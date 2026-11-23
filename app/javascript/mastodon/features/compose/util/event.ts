@@ -1,0 +1,131 @@
+import type { ApiEventJSON } from '@/mastodon/api_types/events';
+
+/**
+ * The event as it is edited in the compose form. Date and time are kept
+ * as the raw values of the native `date` and `time` inputs, as a wall-clock
+ * time in the event's time zone.
+ */
+export interface ComposeEvent {
+  name: string;
+  date: string;
+  time: string;
+  time_zone: string;
+  location: string;
+}
+
+export type ComposeEventParams = Pick<ApiEventJSON, 'name' | 'starts_at'> & {
+  time_zone: string;
+  location: string;
+};
+
+export const browserTimeZone = () =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const isKnownTimeZone = (timeZone: string) => {
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const wallClockParts = (date: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(date);
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    time: `${part('hour')}:${part('minute')}`,
+  };
+};
+
+// How far the time zone's wall clock is ahead of UTC at the given moment
+const timeZoneOffset = (date: Date, timeZone: string) => {
+  const { date: day, time } = wallClockParts(date, timeZone);
+  return (
+    Date.parse(`${day}T${time}Z`) - Math.floor(date.getTime() / 60000) * 60000
+  );
+};
+
+/**
+ * Splits an ISO timestamp into values for the `date` and `time` inputs,
+ * in the given time zone.
+ */
+export function startsAtToInputs(
+  startsAt: string | Date,
+  timeZone = browserTimeZone(),
+) {
+  return wallClockParts(new Date(startsAt), timeZone);
+}
+
+/**
+ * Converts the `date` and `time` inputs, a wall-clock time in the given time
+ * zone, to a UTC timestamp. A second pass accounts for the offset changing
+ * around daylight saving time transitions.
+ */
+export function inputsToStartsAt(date: string, time: string, timeZone: string) {
+  const wallClock = Date.parse(`${date}T${time}Z`);
+  const firstGuess = wallClock - timeZoneOffset(new Date(wallClock), timeZone);
+  return new Date(
+    wallClock - timeZoneOffset(new Date(firstGuess), timeZone),
+  ).toISOString();
+}
+
+export function emptyComposeEvent(now = new Date()): ComposeEvent {
+  // Default to the same time tomorrow, rounded up to the next full hour
+  const startsAt = new Date(now);
+  startsAt.setDate(startsAt.getDate() + 1);
+  startsAt.setHours(startsAt.getHours() + 1, 0, 0, 0);
+
+  return {
+    name: '',
+    location: '',
+    time_zone: browserTimeZone(),
+    ...startsAtToInputs(startsAt),
+  };
+}
+
+/**
+ * Prepares an existing event for editing, keeping its time zone so that
+ * editing it elsewhere does not move it
+ */
+export function composeEventFromApi(event: ApiEventJSON): ComposeEvent {
+  const timeZone =
+    event.time_zone && isKnownTimeZone(event.time_zone)
+      ? event.time_zone
+      : browserTimeZone();
+
+  return {
+    name: event.name,
+    location: event.location ?? '',
+    time_zone: timeZone,
+    ...startsAtToInputs(event.starts_at, timeZone),
+  };
+}
+
+export function composeEventToParams(event: ComposeEvent): ComposeEventParams {
+  return {
+    name: event.name,
+    starts_at: inputsToStartsAt(event.date, event.time, event.time_zone),
+    time_zone: event.time_zone,
+    location: event.location,
+  };
+}
+
+export function isComposeEventComplete(event: ComposeEvent) {
+  return (
+    event.name.trim().length > 0 &&
+    !Number.isNaN(Date.parse(`${event.date}T${event.time}Z`))
+  );
+}

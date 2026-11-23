@@ -154,6 +154,65 @@ RSpec.describe '/api/v1/statuses' do
         end
       end
 
+      context 'with an event', feature: :outgoing_events do
+        let(:params) { { status: 'Bring gloves!', event: { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z', time_zone: 'America/New_York', location: 'Central Park' } } }
+
+        it 'creates a status with an event', :aggregate_failures do
+          expect { subject }.to change(Event, :count).by(1)
+
+          expect(response).to have_http_status(200)
+          expect(response.parsed_body[:event]).to include(
+            name: 'Central Park cleanup',
+            starts_at: '2026-12-31T10:00:00.000Z',
+            time_zone: 'America/New_York',
+            location: 'Central Park'
+          )
+        end
+      end
+
+      context 'with an event when the feature is disabled' do
+        let(:params) { { status: 'Bring gloves!', event: { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z' } } }
+
+        it 'ignores the event', :aggregate_failures do
+          expect { subject }.to_not change(Event, :count)
+
+          expect(response).to have_http_status(200)
+          expect(response.parsed_body[:event]).to be_nil
+        end
+      end
+
+      context 'with only an event', feature: :outgoing_events do
+        let(:params) { { status: '', event: { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z' } } }
+
+        it 'creates a status without text', :aggregate_failures do
+          subject
+
+          expect(response).to have_http_status(200)
+          expect(response.parsed_body).to include(content: '', event: include(name: 'Central Park cleanup'))
+        end
+      end
+
+      context 'with only an event and a content warning', feature: :outgoing_events do
+        let(:params) { { status: '', spoiler_text: 'Loud music', event: { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z' } } }
+
+        it 'keeps the content warning', :aggregate_failures do
+          subject
+
+          expect(response).to have_http_status(200)
+          expect(response.parsed_body).to include(content: '', spoiler_text: 'Loud music')
+        end
+      end
+
+      context 'with an event and a poll', feature: :outgoing_events do
+        let(:params) { { status: 'Which one?', event: { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z' }, poll: { options: %w(A B), expires_in: 1.day.to_i } } }
+
+        it 'returns an error' do
+          subject
+
+          expect(response).to have_http_status(422)
+        end
+      end
+
       context 'without a quote policy' do
         let(:user) do
           Fabricate(:user, settings: { default_quote_policy: 'followers' })
@@ -535,6 +594,104 @@ RSpec.describe '/api/v1/statuses' do
         expect(response.content_type)
           .to start_with('application/json')
         expect(status.reload.text).to eq 'I am updated'
+      end
+
+      context 'when the status has an event', feature: :outgoing_events do
+        let!(:event) { Fabricate(:event, status: status) }
+
+        context 'when changing the event' do
+          let(:params) { { status: status.text, event: { name: 'Rockaway Beach cleanup', starts_at: event.starts_at.iso8601 } } }
+
+          it 'updates the event' do
+            expect { subject }
+              .to change { event.reload.name }.to('Rockaway Beach cleanup')
+          end
+        end
+
+        context 'when only the event changes' do
+          let(:status) { Fabricate(:status, account: user.account, language: 'en', ordered_media_attachment_ids: []) }
+          let(:params) { { status: status.text, event: { name: 'Rockaway Beach cleanup', starts_at: event.starts_at.iso8601 } } }
+
+          it 'does not mark the status as edited' do
+            subject
+
+            expect(status.reload).to_not be_edited
+            expect(status.edits).to be_empty
+          end
+        end
+
+        context 'when the event is left out' do
+          let(:params) { { status: 'Updated text' } }
+
+          it 'keeps the event, as most clients do not know about events', :aggregate_failures do
+            expect { subject }
+              .to change { status.reload.text }.to('Updated text')
+
+            expect(Event.exists?(event.id)).to be true
+          end
+        end
+
+        context 'when the event is explicitly removed' do
+          let(:params) { { status: status.text, event: '' } }
+
+          it 'removes the event' do
+            expect { subject }
+              .to change { Event.exists?(event.id) }.to(false)
+          end
+        end
+
+        context 'when swapping the event for a poll' do
+          let(:params) { { status: status.text, event: '', poll: { options: %w(Yes No), expires_in: 1.day.to_i } } }
+
+          it 'replaces the event with the poll', :aggregate_failures do
+            subject
+
+            expect(response).to have_http_status(200)
+            expect(status.reload.event).to be_nil
+            expect(status.poll).to be_present
+          end
+        end
+
+        context 'when adding a poll' do
+          let(:params) { { status: status.text, poll: { options: %w(Yes No), expires_in: 1.day.to_i } } }
+
+          it 'returns an error' do
+            subject
+
+            expect(response).to have_http_status(422)
+          end
+        end
+      end
+
+      context 'when the status has a poll', feature: :outgoing_events do
+        let(:status) { Fabricate(:status, account: user.account, poll: Fabricate.build(:poll, account: user.account)) }
+
+        context 'when swapping the poll for an event' do
+          let(:params) { { status: status.text, event: { name: 'Central Park cleanup', starts_at: '2026-12-31T10:00:00Z' } } }
+
+          it 'replaces the poll with the event', :aggregate_failures do
+            subject
+
+            expect(response).to have_http_status(200)
+            expect(status.reload.poll).to be_nil
+            expect(status.event).to be_present
+          end
+        end
+      end
+
+      context 'when the status has an event and the feature is disabled' do
+        let!(:event) { Fabricate(:event, status: status) }
+
+        context 'when adding a poll' do
+          let(:params) { { status: status.text, poll: { options: %w(Yes No), expires_in: 1.day.to_i } } }
+
+          it 'returns an error' do
+            subject
+
+            expect(response).to have_http_status(422)
+            expect(Event.exists?(event.id)).to be true
+          end
+        end
       end
 
       context 'when updating only the quote policy' do
