@@ -12,6 +12,7 @@ class UpdateStatusService < BaseService
   # @option options [Array<Integer>] :media_ids
   # @option options [Array<Hash>] :media_attributes
   # @option options [Hash] :poll
+  # @option options [Hash] :event
   # @option options [String] :text
   # @option options [String] :spoiler_text
   # @option options [Boolean] :sensitive
@@ -22,11 +23,12 @@ class UpdateStatusService < BaseService
     @account_id                = account_id
     @media_attachments_changed = false
     @poll_changed              = false
+    @event_changed             = false
 
     Status.transaction do
-      create_previous_edit!
+      record_previous_edit!
       update_media_attachments! if @options.key?(:media_ids)
-      update_poll! if @options.key?(:poll)
+      update_poll_and_event!
       update_immediate_attributes!
       create_edit!
     end
@@ -110,20 +112,53 @@ class UpdateStatusService < BaseService
     @poll_changed = true if @previous_expires_at != @status.preloadable_poll&.expires_at
   end
 
+  # A post cannot have both a poll and an event, so removals happen before
+  # additions to allow swapping one for the other
+  def update_poll_and_event!
+    if @options[:event].present?
+      update_poll! if @options.key?(:poll)
+      update_event! if update_event?
+    else
+      update_event! if update_event?
+      update_poll! if @options.key?(:poll)
+    end
+  end
+
+  def update_event?
+    @options.key?(:event) && Mastodon::Feature.outgoing_events_enabled?
+  end
+
+  def update_event!
+    if @options[:event].present?
+      event = @status.event || @status.build_event
+      event.assign_attributes(@options[:event].slice(:name, :starts_at, :time_zone, :location))
+      @event_changed = event.changed?
+      event.save!
+    elsif @status.event.present?
+      @status.event.destroy!
+      @status.reload_event
+      @event_changed = true
+    end
+  end
+
   def update_immediate_attributes!
     if @options.key?(:text)
       @status.text = @options[:text].presence || ''
-      @status.text = @options.delete(:spoiler_text) || '' if @status.text.blank? && @status.quote.blank?
+      @status.text = @options.delete(:spoiler_text) || '' if @status.text.blank? && @status.quote.blank? && @status.event.blank?
     end
     @status.spoiler_text = @options[:spoiler_text] || '' if @options.key?(:spoiler_text)
     @status.sensitive    = @options[:sensitive] || @options[:spoiler_text].present? if @options.key?(:sensitive) || @options.key?(:spoiler_text)
     @status.language     = valid_locale_cascade(@options[:language], @status.language, @status.account.user&.preferred_posting_language, I18n.default_locale)
     @status.quote_approval_policy = @options[:quote_approval_policy] if @options[:quote_approval_policy].present?
 
-    # We raise here to rollback the entire transaction
-    raise NoChangesSubmittedError unless significant_changes?
+    # Event changes are not recorded in the edit history, so they are saved
+    # without marking the status as edited
+    @significant_changes = significant_changes?
 
-    @status.edited_at = Time.now.utc
+    # We raise here to rollback the entire transaction
+    raise NoChangesSubmittedError unless @significant_changes || @event_changed
+
+    @status.edited_at = Time.now.utc if @significant_changes
     @status.save!
   end
 
@@ -157,17 +192,20 @@ class UpdateStatusService < BaseService
     PollExpirationNotifyWorker.perform_at(poll.expires_at + 5.minutes, poll.id)
   end
 
-  def create_previous_edit!
+  def record_previous_edit!
     # We only need to create a previous edit when no previous edits exist, e.g.
     # when the status has never been edited. For other cases, we always create
     # an edit, so the step can be skipped
 
     return if @status.edits.any?
 
-    @status.snapshot!(at_time: @status.created_at, rate_limit: false)
+    @previous_edit = @status.build_snapshot(at_time: @status.created_at, rate_limit: false)
   end
 
   def create_edit!
+    return unless @significant_changes
+
+    @previous_edit&.save!
     @status.snapshot!(account_id: @account_id)
   end
 
