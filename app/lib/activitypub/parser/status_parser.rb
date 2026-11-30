@@ -46,6 +46,7 @@ class ActivityPub::Parser::StatusParser
   end
 
   def processed_text
+    return text.presence || spoiler_text || '' if event_description_summary?
     return text || '' unless converted_object_type?
 
     [
@@ -64,7 +65,7 @@ class ActivityPub::Parser::StatusParser
   end
 
   def processed_spoiler_text
-    return '' if converted_object_type?
+    return '' if converted_object_type? || event_description_summary?
 
     spoiler_text || ''
   end
@@ -162,8 +163,22 @@ class ActivityPub::Parser::StatusParser
     as_array(@object['quoteAuthorization']).first
   end
 
+  # Events we can make sense of are kept as-is, others are converted to a link
   def converted_object_type?
-    equals_or_includes_any?(@object['type'], ActivityPub::Activity::CONVERTED_TYPES)
+    equals_or_includes_any?(@object['type'], ActivityPub::Activity::CONVERTED_TYPES) && !event?
+  end
+
+  def event?
+    return @event if defined?(@event)
+
+    @event = ActivityPub::Parser::EventParser.new(@object).valid?
+  end
+
+  # Event software commonly uses `summary` for a short description of the
+  # event rather than for a content warning, so it is only treated as one
+  # when the object is explicitly marked as sensitive
+  def event_description_summary?
+    event? && !sensitive
   end
 
   def audience_to
