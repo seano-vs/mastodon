@@ -28,6 +28,8 @@ module Status::SearchConcern
       spoiler_text,
       FormattingHelper.extract_status_plain_text(self),
       preloadable_poll&.options&.join("\n\n"),
+      event&.name,
+      event&.location,
       ordered_media_attachments.map(&:description).join("\n\n"),
     ].compact.join("\n\n")
   end
