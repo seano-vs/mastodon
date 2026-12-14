@@ -48,11 +48,25 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3);
-  perspective: 600px;
 }
 
-// A torn-off day covering the card, hinged at the rings, flipped up and away
+// How far a leaf has peeled: 2 is untouched, 0 is gone. Registered so it
+// can be animated
+@property --leaf-fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 2;
+}
+
+// A torn-off day covering the card. It peels from the bottom-right corner
+// along a 45° fold that sweeps to the top-left: the front is cut away past
+// the fold, and ::after is its underside, mirrored across the fold.
+// `--leaf-w` and `--leaf-h` are the leaf's size in pixels, set from script.
 .leaf {
+  --leaf-fold: 2;
+  --leaf-stop: calc((2 - var(--leaf-fold)) * 50%);
+  --leaf-offset: calc((var(--leaf-w) + var(--leaf-h)) * var(--leaf-fold) / 2);
+
   position: absolute;
   inset: 0;
   display: flex;
@@ -61,19 +75,49 @@
   justify-content: center;
   border-end-start-radius: var(--radius-3);
   border-end-end-radius: var(--radius-3);
-  background: var(--color-bg-primary);
-  transform-origin: top center;
-  backface-visibility: hidden;
+  background:
+    linear-gradient(
+      315deg,
+      transparent var(--leaf-stop),
+      rgb(0 0 0 / 30%) var(--leaf-stop),
+      transparent calc(var(--leaf-stop) + 12%)
+    ),
+    var(--color-bg-primary);
+  mask-image: linear-gradient(
+    315deg,
+    transparent var(--leaf-stop),
+    #000 var(--leaf-stop)
+  );
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      315deg,
+      var(--color-bg-tertiary),
+      color-mix(in srgb, var(--color-bg-tertiary), #fff 12%)
+        calc(var(--leaf-stop) - 8%),
+      var(--color-bg-secondary) var(--leaf-stop)
+    );
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+    mask-image: linear-gradient(
+      315deg,
+      #000 var(--leaf-stop),
+      transparent var(--leaf-stop)
+    );
+    transform: matrix(0, -1, -1, 0, var(--leaf-offset), var(--leaf-offset));
+    transform-origin: 0 0;
+  }
 }
 
 .flipping {
-  animation: flip-leaf 450ms ease-in forwards;
+  animation: peel-leaf 700ms ease-in forwards;
 }
 
-@keyframes flip-leaf {
+@keyframes peel-leaf {
   to {
-    opacity: 0;
-    transform: rotateX(110deg);
+    --leaf-fold: 0;
   }
 }
 
@@ -86,36 +130,6 @@
 
 .leafDay {
   font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--color-text-primary);
-}
-
-// The date as a small copy of the same icon: month in the header, day below
-.date {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  align-items: center;
-  min-width: 52px;
-  border: var(--event-stroke) solid var(--event-accent);
-  border-radius: var(--radius-2);
-  text-align: center;
-}
-
-.month {
-  @include mixins.type-label;
-
-  align-self: stretch;
-  padding: 2px var(--space-2);
-  border-block-end: var(--event-stroke) solid var(--event-accent);
-  color: var(--event-accent);
-  text-transform: uppercase;
-}
-
-.day {
-  padding: var(--space-1) var(--space-2);
-  font-size: 22px;
   font-weight: 700;
   line-height: 1;
   color: var(--color-text-primary);
@@ -152,8 +166,7 @@
   background: var(--color-bg-error-softest);
 }
 
-.cancelled .time,
-.cancelled .day {
+.cancelled .time {
   text-decoration: line-through;
 }
 

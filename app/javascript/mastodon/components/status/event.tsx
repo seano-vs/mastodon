@@ -78,6 +78,9 @@ const useFlipOnFirstView = (uri: string) => {
       ([entry]) => {
         if (!entry?.isIntersecting) return;
 
+        // The leaves' fold is computed in pixels from their size
+        element.style.setProperty('--leaf-w', String(element.clientWidth));
+        element.style.setProperty('--leaf-h', String(element.clientHeight));
         flippedEvents.add(uri);
         setState('flipping');
         observer.disconnect();
@@ -140,9 +143,7 @@ export const StatusEvent: React.FC<{
         event.cancelled && classes.cancelled,
       )}
     >
-      {/* Drawn like the calendar icon: ring tabs over a hollow header,
-          then the date as a small copy of the icon. Decorative, as the full
-          date is in the <time> below. */}
+      {/* Drawn like the calendar icon: ring tabs over a hollow header */}
       <div className={classes.bar} aria-hidden />
 
       <div className={classes.page} ref={observe}>
@@ -162,7 +163,7 @@ export const StatusEvent: React.FC<{
                 )}
                 style={{
                   zIndex: FLIP_LEAVES - i,
-                  animationDelay: `${i * 220}ms`,
+                  animationDelay: `${i * 350}ms`,
                 }}
                 onAnimationEnd={i === FLIP_LEAVES - 1 ? finish : undefined}
                 aria-hidden
@@ -182,21 +183,6 @@ export const StatusEvent: React.FC<{
               </div>
             );
           })}
-
-        <div className={classes.date} aria-hidden>
-          <span className={classes.month}>
-            {intl.formatDate(event.starts_at, {
-              month: 'short',
-              timeZone: eventTimeZone,
-            })}
-          </span>
-          <span className={classes.day}>
-            {intl.formatDate(event.starts_at, {
-              day: 'numeric',
-              timeZone: eventTimeZone,
-            })}
-          </span>
-        </div>
 
         <div className={classes.content}>
           <div className={classes.header}>
