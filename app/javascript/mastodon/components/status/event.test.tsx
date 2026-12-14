@@ -1,5 +1,5 @@
 import type { ApiEventJSON } from '@/mastodon/api_types/events';
-import { render, screen } from '@/testing/rendering';
+import { act, fireEvent, render, screen } from '@/testing/rendering';
 
 import { StatusEvent } from './event';
 
@@ -92,5 +92,60 @@ describe('<StatusEvent />', () => {
 
     expect(screen.getByText('Cancelled')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Add to calendar' })).toBeNull();
+  });
+
+  describe('flip animation', () => {
+    let intersect: () => void;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(callback: IntersectionObserverCallback) {
+            intersect = () => {
+              callback(
+                [{ isIntersecting: true } as IntersectionObserverEntry],
+                this as unknown as IntersectionObserver,
+              );
+            };
+          }
+          observe = vi.fn();
+          disconnect = vi.fn();
+        },
+      );
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('flips leaves for the days before the event once, when it comes into view', () => {
+      const props = {
+        event,
+        uri: 'https://example.com/users/alice/statuses/flip',
+        url: null,
+      };
+      const { unmount } = render(<StatusEvent {...props} />);
+
+      // Dec 2, 3 and 4 cover the card until it is seen
+      const leaves = screen.getAllByText('December');
+      expect(leaves).toHaveLength(3);
+
+      act(() => {
+        intersect();
+      });
+      // jsdom has no AnimationEvent, so React listens for the prefixed name
+      const lastLeaf = leaves.at(-1)?.parentElement;
+      if (!lastLeaf) throw new Error('missing leaf');
+      fireEvent(lastLeaf, new Event('webkitAnimationEnd', { bubbles: true }));
+
+      expect(screen.queryAllByText('December')).toHaveLength(0);
+
+      // Seen once, so it does not flip again when shown anew
+      unmount();
+      render(<StatusEvent {...props} />);
+      expect(screen.queryAllByText('December')).toHaveLength(0);
+    });
   });
 });

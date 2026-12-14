@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { FormatDateOptions } from 'react-intl';
@@ -13,6 +13,7 @@ import {
 } from '@phosphor-icons/react';
 
 import type { ApiEventJSON } from '@/mastodon/api_types/events';
+import { reduceMotion } from '@/mastodon/initial_state';
 import { eventToICalendar } from '@/mastodon/utils/icalendar';
 
 import { Icon } from '../icon';
@@ -48,6 +49,58 @@ const isKnownTimeZone = (timeZone: string) => {
   }
 };
 
+// Leaves torn off before landing on the event's day, like a flip calendar
+const FLIP_LEAVES = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// shortcut: remembered per page load only, so a reload flips again
+const flippedEvents = new Set<string>();
+
+const motionAllowed = () =>
+  !reduceMotion &&
+  typeof IntersectionObserver !== 'undefined' &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Covers the card with calendar leaves the first time it scrolls into view,
+ * then flips them away. Returns whether the leaves are still showing.
+ */
+const useFlipOnFirstView = (uri: string) => {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const [state, setState] = useState<'idle' | 'flipping' | 'done'>(() =>
+    flippedEvents.has(uri) || !motionAllowed() ? 'done' : 'idle',
+  );
+
+  useEffect(() => {
+    if (state !== 'idle' || !element) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+
+        flippedEvents.add(uri);
+        setState('flipping');
+        observer.disconnect();
+      },
+      { threshold: 0.6 },
+    );
+
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element, state, uri]);
+
+  return {
+    observe: setElement,
+    showLeaves: state !== 'done',
+    flipping: state === 'flipping',
+    finish: () => {
+      setState('done');
+    },
+  };
+};
+
 // Shows links to online events without their protocol, e.g. meet.example.com/abc
 const displayUrl = (url: string) => url.replace(/^https?:\/\//, '');
 
@@ -57,6 +110,7 @@ export const StatusEvent: React.FC<{
   url: string | null;
 }> = ({ event, uri, url }) => {
   const intl = useIntl();
+  const { observe, showLeaves, flipping, finish } = useFlipOnFirstView(uri);
 
   const calendarHref = useMemo(
     () =>
@@ -91,7 +145,44 @@ export const StatusEvent: React.FC<{
           date is in the <time> below. */}
       <div className={classes.bar} aria-hidden />
 
-      <div className={classes.page}>
+      <div className={classes.page} ref={observe}>
+        {showLeaves &&
+          // The earliest day is on top and flips first
+          Array.from({ length: FLIP_LEAVES }, (_, i) => {
+            const day = new Date(
+              Date.parse(event.starts_at) - (FLIP_LEAVES - i) * DAY_MS,
+            );
+
+            return (
+              <div
+                key={i}
+                className={classNames(
+                  classes.leaf,
+                  flipping && classes.flipping,
+                )}
+                style={{
+                  zIndex: FLIP_LEAVES - i,
+                  animationDelay: `${i * 220}ms`,
+                }}
+                onAnimationEnd={i === FLIP_LEAVES - 1 ? finish : undefined}
+                aria-hidden
+              >
+                <span className={classes.leafMonth}>
+                  {intl.formatDate(day, {
+                    month: 'long',
+                    timeZone: eventTimeZone,
+                  })}
+                </span>
+                <span className={classes.leafDay}>
+                  {intl.formatDate(day, {
+                    day: 'numeric',
+                    timeZone: eventTimeZone,
+                  })}
+                </span>
+              </div>
+            );
+          })}
+
         <div className={classes.date} aria-hidden>
           <span className={classes.month}>
             {intl.formatDate(event.starts_at, {

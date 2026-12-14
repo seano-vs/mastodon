@@ -43,10 +43,52 @@
 }
 
 .page {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3);
+  perspective: 600px;
+}
+
+// A torn-off day covering the card, hinged at the rings, flipped up and away
+.leaf {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-end-start-radius: var(--radius-3);
+  border-end-end-radius: var(--radius-3);
+  background: var(--color-bg-primary);
+  transform-origin: top center;
+  backface-visibility: hidden;
+}
+
+.flipping {
+  animation: flip-leaf 450ms ease-in forwards;
+}
+
+@keyframes flip-leaf {
+  to {
+    opacity: 0;
+    transform: rotateX(110deg);
+  }
+}
+
+.leafMonth {
+  @include mixins.type-label;
+
+  color: var(--event-accent);
+  text-transform: uppercase;
+}
+
+.leafDay {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text-primary);
 }
 
 // The date as a small copy of the same icon: month in the header, day below
