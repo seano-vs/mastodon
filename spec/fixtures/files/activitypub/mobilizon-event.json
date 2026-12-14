@@ -141,9 +141,7 @@
   "joinMode": "free",
   "status": "CONFIRMED",
   "summary": "December 16, 2026, 10:00:00 AM EST - GMT-05:00 - Bethesda Terrace, New York, United States",
-  "to": [
-    "https://www.w3.org/ns/activitystreams#Public"
-  ],
+  "to": ["https://www.w3.org/ns/activitystreams#Public"],
   "name": "Central Park volunteer cleanup",
   "id": "https://mobilizon.example/events/3df53443-26b4-4afc-9ed8-2d9679c2089c",
   "contacts": [],
@@ -157,9 +155,7 @@
   "updated": "2026-12-13T06:53:53Z",
   "ical:status": "CONFIRMED",
   "commentsEnabled": false,
-  "cc": [
-    "https://mobilizon.example/@nycparks/followers"
-  ],
+  "cc": ["https://mobilizon.example/@nycparks/followers"],
   "tag": [
     {
       "href": "https://mobilizon.example/tags/centralpark",

@@ -8,9 +8,7 @@
   ],
   "type": "Event",
   "attributedTo": "https://lauti.example/",
-  "to": [
-    "https://www.w3.org/ns/activitystreams#Public"
-  ],
+  "to": ["https://www.w3.org/ns/activitystreams#Public"],
   "joinMode": "none",
   "displayEndTime": "false",
   "eventStatus": "EventCancelled",
