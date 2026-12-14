@@ -86,8 +86,9 @@ export const StatusEvent: React.FC<{
         event.cancelled && classes.cancelled,
       )}
     >
-      {/* Calendar page: binder rings over a colored bar, then a tear-off
-          date. Decorative, as the full date is in the <time> below. */}
+      {/* Drawn like the calendar icon: ring tabs over a hollow header,
+          then the date as a small copy of the icon. Decorative, as the full
+          date is in the <time> below. */}
       <div className={classes.bar} aria-hidden />
 
       <div className={classes.page}>

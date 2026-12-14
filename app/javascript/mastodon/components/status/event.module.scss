@@ -1,47 +1,45 @@
 @use '@/styles/mastodon/mixins';
 
-// Drawn as a calendar page: two binder rings poking out over a colored bar
+// Drawn like the `CalendarBlank` icon used to add events: a thick outline
+// with two ring tabs at a quarter and three quarters of the width, poking
+// above the top edge, over a hollow header closed by a divider line
 .event {
-  --event-accent: var(--color-bg-brand-base);
-  --event-ring-inset: 22%;
+  --event-accent: var(--color-text-brand);
+  --event-stroke: 2px;
+  --event-ring-width: 6px;
 
   position: relative;
   margin-block-start: var(--space-2);
-  border: var(--border-default);
+  border: var(--event-stroke) solid var(--event-accent);
   border-radius: var(--radius-3);
-  background: var(--color-bg-primary);
 
   &::before,
   &::after {
     content: '';
     position: absolute;
-    z-index: 1;
     top: calc(-1 * var(--space-2));
-    width: 8px;
-    height: 20px;
-    border: 2px solid var(--color-bg-primary);
+    width: var(--event-ring-width);
+    height: 22px;
     border-radius: var(--radius-round);
-    background: var(--color-text-secondary);
+    background: var(--event-accent);
   }
 
   &::before {
-    inset-inline-start: var(--event-ring-inset);
+    inset-inline-start: calc(25% - var(--event-ring-width) / 2);
   }
 
   &::after {
-    inset-inline-end: var(--event-ring-inset);
+    inset-inline-end: calc(25% - var(--event-ring-width) / 2);
   }
 }
 
 .cancelled {
-  --event-accent: var(--color-bg-disabled);
+  --event-accent: var(--color-text-disabled);
 }
 
 .bar {
-  height: 14px;
-  border-start-start-radius: inherit;
-  border-start-end-radius: inherit;
-  background: var(--event-accent);
+  height: 16px;
+  border-block-end: var(--event-stroke) solid var(--event-accent);
 }
 
 .page {
@@ -51,15 +49,14 @@
   padding: var(--space-3);
 }
 
-// The tear-off date: short month over a large day number
+// The date as a small copy of the same icon: month in the header, day below
 .date {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   align-items: center;
   min-width: 52px;
-  overflow: hidden;
-  border: var(--border-default);
+  border: var(--event-stroke) solid var(--event-accent);
   border-radius: var(--radius-2);
   text-align: center;
 }
@@ -69,13 +66,9 @@
 
   align-self: stretch;
   padding: 2px var(--space-2);
-  color: var(--color-text-on-brand-base);
-  background: var(--event-accent);
+  border-block-end: var(--event-stroke) solid var(--event-accent);
+  color: var(--event-accent);
   text-transform: uppercase;
-
-  .cancelled & {
-    color: var(--color-text-on-disabled);
-  }
 }
 
 .day {
