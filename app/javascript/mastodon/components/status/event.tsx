@@ -58,7 +58,9 @@ export const StatusEvent: React.FC<{
   url: string | null;
   // Shown as a Going button when given
   onToggleRsvp?: () => void;
-}> = ({ event, uri, url, onToggleRsvp }) => {
+  // The post's images, shown at the top of the page
+  banner?: React.ReactNode;
+}> = ({ event, uri, url, onToggleRsvp, banner }) => {
   const intl = useIntl();
 
   const calendarHref = useMemo(
@@ -103,6 +105,8 @@ export const StatusEvent: React.FC<{
           </svg>
         ))}
       </div>
+
+      {banner && <div className={classes.banner}>{banner}</div>}
 
       <div className={classes.page}>
         <div className={classes.content}>

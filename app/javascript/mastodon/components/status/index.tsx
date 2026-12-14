@@ -117,6 +117,9 @@ export const Status: React.FC<StatusProps> = ({
     isServerFeatureEnabled('outgoing_events') &&
     !!status?.event &&
     !status.event.cancelled;
+  // An event's image shows at the top of its card, like on Mobilizon
+  const mediaInEvent =
+    !!status?.event && status.media_attachments[0]?.type === 'image';
   const handleToggleRsvp = useCallback(() => {
     if (statusId) {
       void dispatch(toggleParticipation({ statusId, participating }));
@@ -279,10 +282,13 @@ export const Status: React.FC<StatusProps> = ({
                   uri={status.uri}
                   url={status.url}
                   onToggleRsvp={canRsvp ? handleToggleRsvp : undefined}
+                  banner={
+                    mediaInEvent && <StatusAttachments statusId={status.id} />
+                  }
                 />
               )}
 
-              <StatusAttachments statusId={status.id} />
+              {!mediaInEvent && <StatusAttachments statusId={status.id} />}
 
               {status.quote && (
                 <StatusQuote {...status.quote} parentId={status.id} />

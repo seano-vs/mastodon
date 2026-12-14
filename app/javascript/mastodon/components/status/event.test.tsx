@@ -127,4 +127,21 @@ describe('<StatusEvent />', () => {
     expect(screen.getByText('3 going')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it("shows the post's images at the top of the card", () => {
+    render(
+      <StatusEvent
+        event={event}
+        uri='https://example.com/users/alice/statuses/1'
+        url='https://example.com/@alice/1'
+        banner={<img alt='Park map' src='https://example.com/map.png' />}
+      />,
+    );
+
+    expect(
+      screen
+        .getByRole('img', { name: 'Park map' })
+        .compareDocumentPosition(screen.getByText('Central Park cleanup')),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });
