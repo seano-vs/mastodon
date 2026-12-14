@@ -1,35 +1,50 @@
 @use '@/styles/mastodon/mixins';
 
-// Drawn like the `CalendarBlank` icon used to add events: a thick outline
-// with two ring tabs at a quarter and three quarters of the width, poking
-// above the top edge, over a hollow header closed by a divider line
+// Drawn like a desk calendar: a solid header strip with three ring loops
+// hooked through it, and a dog-eared bottom-right corner
 .event {
   --event-accent: var(--color-text-brand);
   --event-stroke: 2px;
-  --event-ring-width: 6px;
+  --event-fold: 22px;
+  --event-ring: var(--color-text-secondary);
 
   position: relative;
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--space-4);
   border: var(--event-stroke) solid var(--event-accent);
   border-radius: var(--radius-3);
 
+  // Cut the folded corner off; the margin keeps focus rings unclipped
+  clip-path: polygon(
+    -10px -20px,
+    calc(100% + 10px) -20px,
+    calc(100% + 10px) calc(100% - var(--event-fold) - 10px),
+    calc(100% - var(--event-fold) - 10px) calc(100% + 10px),
+    -10px calc(100% + 10px)
+  );
+
   &::before,
-  &::after {
+  &::after,
+  .bar::before {
     content: '';
     position: absolute;
-    top: calc(-1 * var(--space-2));
-    width: var(--event-ring-width);
-    height: 22px;
+    top: -16px;
+    width: 14px;
+    height: 28px;
+    margin-inline-start: -7px;
+    border: 4px solid var(--event-ring);
     border-radius: var(--radius-round);
-    background: var(--event-accent);
   }
 
   &::before {
-    inset-inline-start: calc(25% - var(--event-ring-width) / 2);
+    inset-inline-start: 25%;
+  }
+
+  .bar::before {
+    inset-inline-start: 50%;
   }
 
   &::after {
-    inset-inline-end: calc(25% - var(--event-ring-width) / 2);
+    inset-inline-start: 75%;
   }
 }
 
@@ -38,15 +53,36 @@
 }
 
 .bar {
-  height: 16px;
-  border-block-end: var(--event-stroke) solid var(--event-accent);
+  height: 22px;
+  border-start-start-radius: calc(var(--radius-3) - var(--event-stroke));
+  border-start-end-radius: calc(var(--radius-3) - var(--event-stroke));
+  background: var(--event-accent);
 }
 
 .page {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3);
+
+  // The folded-over flap, its diagonal edge stroked like the outline
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: calc(-1 * var(--event-stroke));
+    right: calc(-1 * var(--event-stroke)); // physical, to match the clip-path
+    width: var(--event-fold);
+    height: var(--event-fold);
+    background: linear-gradient(
+      to bottom right,
+      color-mix(in srgb, var(--event-accent) 30%, transparent)
+        calc(50% - var(--event-stroke) / 2),
+      var(--event-accent) calc(50% - var(--event-stroke) / 2)
+        calc(50% + var(--event-stroke) / 2),
+      transparent calc(50% + var(--event-stroke) / 2)
+    );
+  }
 }
 
 .content {
