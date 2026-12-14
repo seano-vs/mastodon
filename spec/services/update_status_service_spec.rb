@@ -173,7 +173,8 @@ RSpec.describe UpdateStatusService do
     let(:event_params) { { name: 'Central Park cleanup', starts_at: 3.days.from_now.change(usec: 0).iso8601, time_zone: 'America/New_York', location: 'Central Park' } }
 
     context 'when only the event changes' do
-      let!(:status) { Fabricate(:status, text: 'Foo', account: account) }
+      # With a language, so that setting one does not count as a change
+      let!(:status) { Fabricate(:status, text: 'Foo', language: 'en', account: account) }
 
       before { Fabricate(:event, status: status, name: 'Old name') }
 
