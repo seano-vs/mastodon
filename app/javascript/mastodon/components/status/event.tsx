@@ -86,8 +86,20 @@ export const StatusEvent: React.FC<{
         event.cancelled && classes.cancelled,
       )}
     >
-      {/* Drawn like the calendar icon: ring tabs over a hollow header */}
-      <div className={classes.bar} aria-hidden />
+      {/* Drawn like a desk calendar: rings hooked through a tinted header */}
+      <div className={classes.bar} aria-hidden>
+        {[25, 50, 75].map((at) => (
+          <svg
+            key={at}
+            className={classes.ring}
+            style={{ insetInlineStart: `${at}%` }}
+            viewBox='0 0 16 30'
+          >
+            {/* Back leg ends at the card's top edge; front leg curls inside */}
+            <path d='M12 11V6a4 4 0 0 0-8 0v11a3.5 3.5 0 0 0 7 0' />
+          </svg>
+        ))}
+      </div>
 
       <div className={classes.page}>
         <div className={classes.content}>
@@ -163,6 +175,10 @@ export const StatusEvent: React.FC<{
           )}
         </div>
       </div>
+
+      <svg className={classes.fold} viewBox='0 0 24 24' aria-hidden>
+        <path d='M23 1H8a7 7 0 0 0-7 7v15z' />
+      </svg>
     </div>
   );
 };
