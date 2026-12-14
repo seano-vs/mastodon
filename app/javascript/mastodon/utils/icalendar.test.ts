@@ -11,6 +11,7 @@ describe('eventToICalendar', () => {
     location: 'Central Park',
     online: false,
     cancelled: false,
+    participants_count: null,
   };
   const ids = {
     uid: 'https://example.com/users/alice/statuses/1',

@@ -1893,6 +1893,7 @@ en:
   events:
     cancelled: Cancelled
     errors:
+      not_joinable: This event is not taking RSVPs
       poll_conflict: A post cannot have both an event and a poll
     online: Online
   existing_username_validator:

@@ -21,6 +21,7 @@ const apiEvent: ApiEventJSON = {
   location: null,
   online: false,
   cancelled: false,
+  participants_count: null,
 };
 
 const composeEvent: ComposeEvent = {
@@ -137,6 +138,8 @@ describe('composeEventFromApi', () => {
     events.forEach((event) => {
       expect(composeEventToParams(composeEventFromApi(event))).toEqual({
         ...event,
+        // RSVPs are not edited with the event
+        participants_count: undefined,
         location: event.location ?? '',
       });
     });

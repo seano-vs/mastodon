@@ -5,6 +5,8 @@ import {
   apiUnreblog,
   apiRevokeQuote,
   apiGetQuotes,
+  apiParticipate,
+  apiUnparticipate,
 } from '@/mastodon/api/interactions';
 import type { MediaAttachmentType } from '@/mastodon/api_types/media_attachments';
 import { browserHistory } from '@/mastodon/components/router';
@@ -383,6 +385,19 @@ export const reblog = createDataLoadingThunk(
 export const unreblog = createDataLoadingThunk(
   'status/unreblog',
   ({ statusId }: { statusId: string }) => apiUnreblog(statusId),
+  (data, { dispatch, discardLoadData }) => {
+    dispatch(importFetchedStatus(data));
+
+    // The payload is not used in any actions
+    return discardLoadData;
+  },
+);
+
+// RSVPs to an event post, or withdraws the RSVP
+export const toggleParticipation = createDataLoadingThunk(
+  'status/toggle_participation',
+  ({ statusId, participating }: { statusId: string; participating: boolean }) =>
+    participating ? apiUnparticipate(statusId) : apiParticipate(statusId),
   (data, { dispatch, discardLoadData }) => {
     dispatch(importFetchedStatus(data));
 

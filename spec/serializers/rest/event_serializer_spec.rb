@@ -15,8 +15,29 @@ RSpec.describe REST::EventSerializer do
       'time_zone' => 'America/New_York',
       'location' => 'Central Park',
       'online' => false,
-      'cancelled' => false
+      'cancelled' => false,
+      'participants_count' => 0
     )
+  end
+
+  context 'when the event is remote' do
+    let(:event) { Fabricate(:event, status: Fabricate(:status, account: Fabricate(:account, domain: 'example.com'), uri: 'https://example.com/statuses/1')) }
+
+    it 'hides the RSVP count, as we only see some of them' do
+      expect(subject['participants_count']).to be_nil
+    end
+  end
+
+  context 'when signed in' do
+    subject { serialized_record_json(event, described_class, options: { scope: user, scope_name: :current_user }) }
+
+    let(:user) { Fabricate(:user) }
+
+    it 'says whether the user is going' do
+      expect { event.participations.create!(account: user.account) }
+        .to change { serialized_record_json(event.reload, described_class, options: { scope: user, scope_name: :current_user })['participating'] }
+        .from(false).to(true)
+    end
   end
 
   context 'when included in a status' do

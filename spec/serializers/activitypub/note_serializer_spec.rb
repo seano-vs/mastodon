@@ -138,7 +138,7 @@ RSpec.describe ActivityPub::NoteSerializer do
         'timezone' => 'America/New_York',
         'location' => { 'type' => 'Place', 'name' => 'Central Park' },
         'eventStatus' => 'EventScheduled',
-        'joinMode' => 'none',
+        'joinMode' => 'free',
       })
       expect(subject).to_not include('endTime', 'image')
     end

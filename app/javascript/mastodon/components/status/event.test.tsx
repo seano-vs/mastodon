@@ -1,5 +1,5 @@
 import type { ApiEventJSON } from '@/mastodon/api_types/events';
-import { render, screen } from '@/testing/rendering';
+import { fireEvent, render, screen } from '@/testing/rendering';
 
 import { StatusEvent } from './event';
 
@@ -11,14 +11,19 @@ const event: ApiEventJSON = {
   location: 'Bethesda Terrace, Central Park',
   online: false,
   cancelled: false,
+  participants_count: null,
 };
 
-const renderEvent = (overrides: Partial<ApiEventJSON> = {}) =>
+const renderEvent = (
+  overrides: Partial<ApiEventJSON> = {},
+  onToggleRsvp?: () => void,
+) =>
   render(
     <StatusEvent
       event={{ ...event, ...overrides }}
       uri='https://example.com/users/alice/statuses/1'
       url='https://example.com/@alice/1'
+      onToggleRsvp={onToggleRsvp}
     />,
   );
 
@@ -92,5 +97,34 @@ describe('<StatusEvent />', () => {
 
     expect(screen.getByText('Cancelled')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Add to calendar' })).toBeNull();
+  });
+
+  it('offers an RSVP button that shows when the reader is going', () => {
+    const onToggleRsvp = vi.fn();
+    const { rerender } = renderEvent({ participating: false }, onToggleRsvp);
+
+    fireEvent.click(screen.getByRole('button', { name: "I'm going" }));
+    expect(onToggleRsvp).toHaveBeenCalledOnce();
+
+    rerender(
+      <StatusEvent
+        event={{ ...event, participating: true }}
+        uri='https://example.com/users/alice/statuses/1'
+        url='https://example.com/@alice/1'
+        onToggleRsvp={onToggleRsvp}
+      />,
+    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Going' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('shows how many people are going', () => {
+    renderEvent({ participants_count: 3 });
+
+    expect(screen.getByText('3 going')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

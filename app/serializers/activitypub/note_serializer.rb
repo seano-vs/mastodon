@@ -277,9 +277,9 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
     event? && event_banner.present?
   end
 
-  # Mastodon does not handle RSVPs, as recommended by FEP-8a8e
+  # Anyone who can see the event may RSVP, and is accepted right away
   def join_mode
-    'none'
+    'free'
   end
 
   def quote?

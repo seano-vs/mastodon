@@ -1,15 +1,22 @@
-import { useId, useMemo } from 'react';
+import { useCallback, useId, useMemo } from 'react';
 
 import classNames from 'classnames';
 
 import type { Merge } from 'type-fest';
 
+import { toggleParticipation } from '@/mastodon/actions/interactions_typed';
 import { useToggle } from '@/mastodon/hooks/useToggle';
+import { useIdentity } from '@/mastodon/identity_context';
 import { displayMedia, showStatsInFeed } from '@/mastodon/initial_state';
 import type { ExpandedStatusShape } from '@/mastodon/models/status';
 import { selectMediaFilters } from '@/mastodon/selectors/filters';
 import { selectStatusLoadingState } from '@/mastodon/selectors/statuses';
-import { createAppSelector, useAppSelector } from '@/mastodon/store';
+import {
+  createAppSelector,
+  useAppDispatch,
+  useAppSelector,
+} from '@/mastodon/store';
+import { isServerFeatureEnabled } from '@/mastodon/utils/environment';
 
 import { Hotkeys } from '../hotkeys';
 import { Poll } from '../poll';
@@ -100,6 +107,21 @@ export const Status: React.FC<StatusProps> = ({
     selectStatusReblog(state, { statusId: id, contextType }),
   );
   const statusId = status?.id;
+
+  // RSVPs to events
+  const dispatch = useAppDispatch();
+  const { signedIn } = useIdentity();
+  const participating = !!status?.event?.participating;
+  const canRsvp =
+    signedIn &&
+    isServerFeatureEnabled('outgoing_events') &&
+    !!status?.event &&
+    !status.event.cancelled;
+  const handleToggleRsvp = useCallback(() => {
+    if (statusId) {
+      void dispatch(toggleParticipation({ statusId, participating }));
+    }
+  }, [dispatch, statusId, participating]);
 
   // Display
   const screenReaderText = useTextForScreenReader({
@@ -256,6 +278,7 @@ export const Status: React.FC<StatusProps> = ({
                   event={status.event}
                   uri={status.uri}
                   url={status.url}
+                  onToggleRsvp={canRsvp ? handleToggleRsvp : undefined}
                 />
               )}
 

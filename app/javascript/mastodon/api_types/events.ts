@@ -9,4 +9,8 @@ export interface ApiEventJSON {
   location: string | null;
   online: boolean;
   cancelled: boolean;
+  // Only known for the server's own events
+  participants_count: number | null;
+  // Only present when signed in
+  participating?: boolean;
 }

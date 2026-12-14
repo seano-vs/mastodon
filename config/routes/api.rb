@@ -28,6 +28,9 @@ namespace :api, format: false do
         resource :favourite, only: :create
         post :unfavourite, to: 'favourites#destroy'
 
+        post :participate, to: 'participations#create'
+        post :unparticipate, to: 'participations#destroy'
+
         resource :bookmark, only: :create
         post :unbookmark, to: 'bookmarks#destroy'
 

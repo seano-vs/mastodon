@@ -155,6 +155,35 @@ RSpec.describe ActivityPub::Activity::Undo do
       end
     end
 
+    context 'with Join' do
+      let(:event) { Fabricate(:event) }
+
+      let(:object_json) do
+        {
+          id: 'https://example.com/joins/1',
+          type: 'Join',
+          actor: ActivityPub::TagManager.instance.uri_for(sender),
+          object: ActivityPub::TagManager.instance.uri_for(event.status),
+        }
+      end
+
+      before { event.participations.create!(account: sender, uri: 'https://example.com/joins/1') }
+
+      it 'withdraws the RSVP' do
+        expect { subject.perform }
+          .to change { event.reload.participants_count }.from(1).to(0)
+      end
+
+      context 'with only the Join ID' do
+        let(:object_json) { 'https://example.com/joins/1' }
+
+        it 'withdraws the RSVP' do
+          expect { subject.perform }
+            .to change { event.reload.participants_count }.from(1).to(0)
+        end
+      end
+    end
+
     context 'with Like' do
       let(:status) { Fabricate(:status) }
 

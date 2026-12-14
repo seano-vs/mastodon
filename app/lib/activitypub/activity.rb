@@ -39,6 +39,8 @@ class ActivityPub::Activity
         ActivityPub::Activity::Follow
       when 'Join'
         ActivityPub::Activity::Join
+      when 'Leave'
+        ActivityPub::Activity::Leave
       when 'Like'
         ActivityPub::Activity::Like
       when 'Block'

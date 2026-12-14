@@ -20,7 +20,31 @@ RSpec.describe ActivityPub::Activity::Join do
 
   describe '#perform' do
     context 'when the object is a local event' do
-      before { Fabricate(:event, status: status) }
+      let!(:event) { Fabricate(:event, status: status) }
+
+      it 'records the RSVP and accepts it', :aggregate_failures do
+        expect { subject.perform }
+          .to change { event.reload.participants_count }.from(0).to(1)
+          .and enqueue_sidekiq_job(ActivityPub::DeliveryWorker)
+          .with(match_json_values(type: 'Accept', object: include(id: 'https://example.com/joins/1', type: 'Join')), status.account_id, sender.inbox_url)
+
+        expect(event.participations.find_by(account: sender).uri).to eq 'https://example.com/joins/1'
+      end
+
+      context 'when the sender is already going' do
+        before { event.participations.create!(account: sender, uri: 'https://example.com/joins/0') }
+
+        it 'takes over the new Join ID without counting it twice', :aggregate_failures do
+          expect { subject.perform }
+            .to_not(change { event.reload.participants_count })
+
+          expect(event.participations.find_by(account: sender).uri).to eq 'https://example.com/joins/1'
+        end
+      end
+    end
+
+    context 'when the object is a cancelled local event' do
+      before { Fabricate(:event, status: status, cancelled: true) }
 
       it 'answers with an Ignore activity' do
         expect { subject.perform }

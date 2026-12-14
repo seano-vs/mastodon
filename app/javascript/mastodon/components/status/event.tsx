@@ -7,6 +7,7 @@ import classNames from 'classnames';
 
 import {
   CalendarBlankIcon,
+  CalendarCheckIcon,
   CalendarPlusIcon,
   GlobeIcon,
   MapPinIcon,
@@ -55,7 +56,9 @@ export const StatusEvent: React.FC<{
   event: ApiEventJSON;
   uri: string;
   url: string | null;
-}> = ({ event, uri, url }) => {
+  // Shown as a Going button when given
+  onToggleRsvp?: () => void;
+}> = ({ event, uri, url, onToggleRsvp }) => {
   const intl = useIntl();
 
   const calendarHref = useMemo(
@@ -160,19 +163,60 @@ export const StatusEvent: React.FC<{
             )
           )}
 
-          {!event.cancelled && (
-            <a
-              className={classes.addToCalendar}
-              href={calendarHref}
-              download='event.ics'
-            >
-              <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
-              <FormattedMessage
-                id='status.event.add_to_calendar'
-                defaultMessage='Add to calendar'
-              />
-            </a>
-          )}
+          <div className={classes.actions}>
+            {onToggleRsvp && (
+              <button
+                type='button'
+                className={classNames(
+                  classes.rsvp,
+                  event.participating && classes.going,
+                )}
+                aria-pressed={!!event.participating}
+                onClick={onToggleRsvp}
+              >
+                <Icon
+                  id='calendar-check'
+                  icon={CalendarCheckIcon}
+                  aria-hidden
+                />
+                {event.participating ? (
+                  <FormattedMessage
+                    id='status.event.going'
+                    defaultMessage='Going'
+                  />
+                ) : (
+                  <FormattedMessage
+                    id='status.event.rsvp'
+                    defaultMessage="I'm going"
+                  />
+                )}
+              </button>
+            )}
+
+            {!event.cancelled && (
+              <a
+                className={classes.addToCalendar}
+                href={calendarHref}
+                download='event.ics'
+              >
+                <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
+                <FormattedMessage
+                  id='status.event.add_to_calendar'
+                  defaultMessage='Add to calendar'
+                />
+              </a>
+            )}
+
+            {!!event.participants_count && (
+              <span className={classes.count}>
+                <FormattedMessage
+                  id='status.event.participants'
+                  defaultMessage='{count, plural, one {# going} other {# going}}'
+                  values={{ count: event.participants_count }}
+                />
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

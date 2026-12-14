@@ -10,6 +10,12 @@ export const apiReblog = (statusId: string, visibility: StatusVisibility) =>
 export const apiUnreblog = (statusId: string) =>
   apiRequestPost<ApiStatusJSON>(`v1/statuses/${statusId}/unreblog`);
 
+export const apiParticipate = (statusId: string) =>
+  apiRequestPost<ApiStatusJSON>(`v1/statuses/${statusId}/participate`);
+
+export const apiUnparticipate = (statusId: string) =>
+  apiRequestPost<ApiStatusJSON>(`v1/statuses/${statusId}/unparticipate`);
+
 export const apiRevokeQuote = (quotedStatusId: string, statusId: string) =>
   apiRequestPost<ApiStatusJSON>(
     `v1/statuses/${quotedStatusId}/quotes/${statusId}/revoke`,

@@ -12,6 +12,7 @@ const event: ApiEventJSON = {
   location: 'Bethesda Terrace, Central Park',
   online: false,
   cancelled: false,
+  participants_count: null,
 };
 
 const meta = {
