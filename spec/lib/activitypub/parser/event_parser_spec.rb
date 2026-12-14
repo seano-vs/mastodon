@@ -81,6 +81,15 @@ RSpec.describe ActivityPub::Parser::EventParser do
     end
   end
 
+  context 'with a virtual location whose link has no host' do
+    let(:json) { super().merge('location' => { 'type' => 'VirtualLocation', 'url' => 'https://' }) }
+
+    it 'is an online event without a link' do
+      expect(subject).to be_online
+      expect(subject.location).to be_nil
+    end
+  end
+
   context 'with a virtual location that is not a web link' do
     let(:json) { super().merge('location' => { 'type' => 'VirtualLocation', 'url' => 'javascript:alert(1)' }) }
 
@@ -203,6 +212,12 @@ RSpec.describe ActivityPub::Parser::EventParser do
 
   context 'with a start time outside of the supported range' do
     let(:json) { super().merge('startTime' => '10000-01-01T00:00:00Z') }
+
+    it { is_expected.to_not be_valid }
+  end
+
+  context 'with a start time in year 0, which `Event` rejects' do
+    let(:json) { super().merge('startTime' => '0000-01-01T00:00:00Z') }
 
     it { is_expected.to_not be_valid }
   end

@@ -129,16 +129,8 @@ class UpdateStatusService < BaseService
   end
 
   def update_event!
-    if @options[:event].present?
-      event = @status.event || @status.build_event
-      event.assign_attributes(@options[:event].slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled))
-      @event_changed = event.changed?
-      event.save!
-    elsif @status.event.present?
-      @status.event.destroy!
-      @status.reload_event
-      @event_changed = true
-    end
+    attributes = @options[:event].slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled) if @options[:event].present?
+    @event_changed = @status.apply_event!(attributes)
   end
 
   def update_immediate_attributes!

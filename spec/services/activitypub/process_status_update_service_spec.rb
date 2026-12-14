@@ -583,6 +583,16 @@ RSpec.describe ActivityPub::ProcessStatusUpdateService do
         end
       end
 
+      context 'when the event is removed in an implicit update' do
+        let(:payload) { { '@context': 'https://www.w3.org/ns/activitystreams', id: 'https://example.com/statuses/1234', type: 'Note', content: 'Bring gloves!' } }
+
+        it 'removes the event' do
+          subject.call(status, json, json)
+
+          expect(status.reload.event).to be_nil
+        end
+      end
+
       context 'when the event is missing from an implicit update' do
         let(:payload) { event_payload.except(:startTime) }
 

@@ -168,6 +168,52 @@ RSpec.describe UpdateStatusService do
     end
   end
 
+  context 'with events', feature: :outgoing_events do
+    let(:account) { Fabricate(:account) }
+    let(:event_params) { { name: 'Central Park cleanup', starts_at: 3.days.from_now.change(usec: 0).iso8601, time_zone: 'America/New_York', location: 'Central Park' } }
+
+    context 'when only the event changes' do
+      let!(:status) { Fabricate(:status, text: 'Foo', account: account) }
+
+      before { Fabricate(:event, status: status, name: 'Old name') }
+
+      it 'updates the event without recording an edit' do
+        expect { subject.call(status, status.account_id, text: 'Foo', event: event_params) }
+          .to change { status.event.reload.name }.to('Central Park cleanup')
+
+        expect(status.reload.edits).to be_empty
+        expect(status).to_not be_edited
+      end
+    end
+
+    context 'when a poll is swapped for an event' do
+      let!(:status) { Fabricate(:status, text: 'Foo', account: account, poll_attributes: { options: %w(Foo Bar), account: account, multiple: false, hide_totals: false, expires_at: 7.days.from_now }) }
+
+      it 'removes the poll and adds the event' do
+        # As loaded by the API, without the poll already in memory
+        subject.call(status.reload, status.account_id, text: 'Foo', poll: nil, event: event_params)
+
+        status.reload
+        expect(status.preloadable_poll).to be_nil
+        expect(status.event).to have_attributes(name: 'Central Park cleanup')
+      end
+    end
+
+    context 'when an event is swapped for a poll' do
+      let!(:status) { Fabricate(:status, text: 'Foo', account: account) }
+
+      before { Fabricate(:event, status: status) }
+
+      it 'removes the event and adds the poll' do
+        subject.call(status.reload, status.account_id, text: 'Foo', event: nil, poll: { options: %w(Foo Bar), expires_in: 1.day.to_i })
+
+        status.reload
+        expect(status.event).to be_nil
+        expect(status.preloadable_poll).to have_attributes(options: %w(Foo Bar))
+      end
+    end
+  end
+
   context 'when mentions in text change' do
     let!(:account) { Fabricate(:account) }
     let!(:alice) { Fabricate(:account, username: 'alice') }

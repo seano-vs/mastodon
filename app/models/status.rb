@@ -274,6 +274,24 @@ class Status < ApplicationRecord
     event.present?
   end
 
+  # Sets or updates the event from `attributes`, or removes it when they are
+  # nil. Returns whether the event changed.
+  def apply_event!(attributes)
+    if attributes.nil?
+      return false if event.nil?
+
+      event.destroy!
+      reload_event
+      return true
+    end
+
+    record = event || build_event
+    record.assign_attributes(attributes)
+    changed = record.changed?
+    record.save!
+    changed
+  end
+
   def non_sensitive_with_media?
     !sensitive? && with_media?
   end

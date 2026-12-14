@@ -78,7 +78,9 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     with_redis_lock("create:#{@uri}") do
       update_interaction_policies!
       update_poll!(allow_significant_changes: false)
-      update_event!(allow_removal: false)
+      # Removing only the event is not an edit, so it arrives without a newer
+      # `updated`; only an object that is still an `Event` keeps its event
+      update_event!(allow_removal: !equals_or_includes?(@json['type'], 'Event'))
       queue_poll_notifications!
       update_quote_approval!
       update_counts!
@@ -187,17 +189,10 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
   # as significant changes on their own
   def update_event!(allow_removal: true)
     event_parser = ActivityPub::Parser::EventParser.new(@json)
+    attributes = event_parser.attributes if event_parser.valid?
+    return if attributes.nil? && !allow_removal
 
-    if event_parser.valid?
-      event = @status.event || @status.build_event
-      event.assign_attributes(event_parser.attributes)
-      @event_changed = event.changed?
-      event.save!
-    elsif @status.event.present? && allow_removal
-      @status.event.destroy!
-      @status.reload_event
-      @event_changed = true
-    end
+    @event_changed = @status.apply_event!(attributes)
   end
 
   def update_immediate_attributes!

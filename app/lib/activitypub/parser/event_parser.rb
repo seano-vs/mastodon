@@ -84,7 +84,8 @@ class ActivityPub::Parser::EventParser
     return unless value.is_a?(String)
 
     datetime = value.to_datetime
-    datetime if datetime.present? && (0..9999).cover?(datetime.year)
+    # Same range as `Event`, so a post is never dropped for an invalid event
+    datetime if datetime.present? && (1..9999).cover?(datetime.year)
   rescue ArgumentError
     nil
   end
@@ -123,9 +124,13 @@ class ActivityPub::Parser::EventParser
     links.filter_map { |link| http_url(link['href']) }.first
   end
 
+  # Same rules as the `URLValidator` on `Event#location`
   def http_url(value)
     return unless value.is_a?(String) && value.start_with?('https://', 'http://')
 
-    value[0, Event::LOCATION_LENGTH_HARD_LIMIT]
+    url = value[0, Event::LOCATION_LENGTH_HARD_LIMIT]
+    url if Addressable::URI.parse(url).host.present?
+  rescue Addressable::URI::InvalidURIError
+    nil
   end
 end
