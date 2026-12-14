@@ -76,8 +76,21 @@
   fill: var(--event-tint);
 }
 
-.banner {
-  padding: var(--space-3) var(--space-3) 0;
+// Edge to edge, cropped to a wide banner like Mobilizon's. The post's media
+// is <div><wrapper><blur><gallery>; the wrapper otherwise takes the image's
+// own aspect ratio, from a rule we need the doubled class to outrank
+.banner.banner > div > div {
+  width: 100%;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+
+.banner.banner > div > div > div,
+.banner.banner :global(.media-gallery) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
 }
 
 .page {
