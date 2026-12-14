@@ -24,7 +24,7 @@ RSpec.describe 'Participations', feature: :outgoing_events do
     end
 
     context 'when the event is remote' do
-      let(:organizer) { Fabricate(:account, domain: 'example.com', inbox_url: 'https://example.com/inbox') }
+      let(:organizer) { Fabricate(:account, domain: 'example.com', protocol: :activitypub, inbox_url: 'https://example.com/inbox') }
       let(:event) { Fabricate(:event, status: Fabricate(:status, account: organizer, uri: 'https://example.com/statuses/1')) }
 
       it 'sends a Join to the organizer', :aggregate_failures do
@@ -70,7 +70,7 @@ RSpec.describe 'Participations', feature: :outgoing_events do
   describe 'POST /api/v1/statuses/:status_id/unparticipate' do
     subject { post "/api/v1/statuses/#{status.id}/unparticipate", headers: headers }
 
-    let(:organizer) { Fabricate(:account, domain: 'example.com', inbox_url: 'https://example.com/inbox') }
+    let(:organizer) { Fabricate(:account, domain: 'example.com', protocol: :activitypub, inbox_url: 'https://example.com/inbox') }
     let(:event) { Fabricate(:event, status: Fabricate(:status, account: organizer, uri: 'https://example.com/statuses/1')) }
 
     before { ParticipateService.new.call(user.account, status) }
