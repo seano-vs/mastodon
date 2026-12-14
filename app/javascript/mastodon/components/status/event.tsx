@@ -86,76 +86,99 @@ export const StatusEvent: React.FC<{
         event.cancelled && classes.cancelled,
       )}
     >
-      <div className={classes.header}>
-        <strong className={classes.name}>{event.name}</strong>
+      {/* Calendar page: binder rings over a colored bar, then a tear-off
+          date. Decorative, as the full date is in the <time> below. */}
+      <div className={classes.bar} aria-hidden />
 
-        {event.cancelled && (
-          <span className={classes.badge}>
-            <FormattedMessage
-              id='status.event.cancelled'
-              defaultMessage='Cancelled'
-            />
+      <div className={classes.page}>
+        <div className={classes.date} aria-hidden>
+          <span className={classes.month}>
+            {intl.formatDate(event.starts_at, {
+              month: 'short',
+              timeZone: eventTimeZone,
+            })}
           </span>
-        )}
-      </div>
+          <span className={classes.day}>
+            {intl.formatDate(event.starts_at, {
+              day: 'numeric',
+              timeZone: eventTimeZone,
+            })}
+          </span>
+        </div>
 
-      <p className={classes.detail}>
-        <Icon id='calendar' icon={CalendarBlankIcon} aria-hidden />
-        <time className={classes.time} dateTime={event.starts_at}>
-          {formatTime({ ...dateFormat, timeZone: eventTimeZone })}
-          {showLocalTime && (
-            <>
-              {' '}
-              <FormattedMessage
-                id='status.event.local_time'
-                defaultMessage='({time} your time)'
-                values={{ time: formatTime(localDateFormat) }}
-              />
-            </>
-          )}
-        </time>
-      </p>
+        <div className={classes.content}>
+          <div className={classes.header}>
+            <strong className={classes.name}>{event.name}</strong>
 
-      {event.online ? (
-        <p className={classes.detail}>
-          <Icon id='globe' icon={GlobeIcon} aria-hidden />
-          {event.location ? (
-            <a
-              href={event.location}
-              target='_blank'
-              rel='noopener nofollow noreferrer'
-            >
-              {displayUrl(event.location)}
-            </a>
-          ) : (
-            <FormattedMessage
-              id='status.event.online'
-              defaultMessage='Online'
-            />
-          )}
-        </p>
-      ) : (
-        event.location && (
+            {event.cancelled && (
+              <span className={classes.badge}>
+                <FormattedMessage
+                  id='status.event.cancelled'
+                  defaultMessage='Cancelled'
+                />
+              </span>
+            )}
+          </div>
+
           <p className={classes.detail}>
-            <Icon id='map-pin' icon={MapPinIcon} aria-hidden />
-            <span>{event.location}</span>
+            <Icon id='calendar' icon={CalendarBlankIcon} aria-hidden />
+            <time className={classes.time} dateTime={event.starts_at}>
+              {formatTime({ ...dateFormat, timeZone: eventTimeZone })}
+              {showLocalTime && (
+                <>
+                  {' '}
+                  <FormattedMessage
+                    id='status.event.local_time'
+                    defaultMessage='({time} your time)'
+                    values={{ time: formatTime(localDateFormat) }}
+                  />
+                </>
+              )}
+            </time>
           </p>
-        )
-      )}
 
-      {!event.cancelled && (
-        <a
-          className={classes.addToCalendar}
-          href={calendarHref}
-          download='event.ics'
-        >
-          <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
-          <FormattedMessage
-            id='status.event.add_to_calendar'
-            defaultMessage='Add to calendar'
-          />
-        </a>
-      )}
+          {event.online ? (
+            <p className={classes.detail}>
+              <Icon id='globe' icon={GlobeIcon} aria-hidden />
+              {event.location ? (
+                <a
+                  href={event.location}
+                  target='_blank'
+                  rel='noopener nofollow noreferrer'
+                >
+                  {displayUrl(event.location)}
+                </a>
+              ) : (
+                <FormattedMessage
+                  id='status.event.online'
+                  defaultMessage='Online'
+                />
+              )}
+            </p>
+          ) : (
+            event.location && (
+              <p className={classes.detail}>
+                <Icon id='map-pin' icon={MapPinIcon} aria-hidden />
+                <span>{event.location}</span>
+              </p>
+            )
+          )}
+
+          {!event.cancelled && (
+            <a
+              className={classes.addToCalendar}
+              href={calendarHref}
+              download='event.ics'
+            >
+              <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
+              <FormattedMessage
+                id='status.event.add_to_calendar'
+                defaultMessage='Add to calendar'
+              />
+            </a>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
