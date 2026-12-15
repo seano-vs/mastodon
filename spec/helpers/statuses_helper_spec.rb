@@ -76,6 +76,15 @@ RSpec.describe StatusesHelper do
       expect(subject).to eq("Dec 05, 2026, 10:30 EST · Central Park\n\nBring gloves!")
     end
 
+    context 'with a long text' do
+      let(:status) { Fabricate(:status, text: 'Bring gloves! ' * 50) }
+
+      it 'cuts it short with an ellipsis, as apps do not mark where they cut' do
+        expect(subject.length).to be <= 500
+        expect(subject).to end_with('gloves!…')
+      end
+    end
+
     context 'with an image' do
       before do
         media = Fabricate(:media_attachment, status:, account: status.account)
