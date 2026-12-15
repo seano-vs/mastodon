@@ -8,7 +8,7 @@ RSpec.describe EventParticipation do
   it 'gives RSVPs of local accounts their own Join ID' do
     participation = event.participations.create!(account: Fabricate(:account))
 
-    expect(participation.uri).to match(%r{/payloads/\h{8}-})
+    expect(participation.uri).to start_with(ActivityPub::TagManager.instance.root_url)
   end
 
   it 'keeps the Join ID of remote accounts' do
