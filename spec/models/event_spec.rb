@@ -42,7 +42,6 @@ RSpec.describe Event do
       it { is_expected.to_not allow_value('Central Park').for(:location) }
       it { is_expected.to_not allow_value('javascript:alert(1)').for(:location) }
     end
-
   end
 
   describe '#joinable?' do
