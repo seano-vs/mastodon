@@ -349,8 +349,10 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
       'Document'
     end
 
+    # Mobilizon names the files of an event's media after this, and drops
+    # media without one
     def name
-      object.description
+      object.description.presence || object.status&.event&.name
     end
 
     def media_type

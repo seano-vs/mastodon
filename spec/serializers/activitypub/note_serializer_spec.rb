@@ -184,6 +184,14 @@ RSpec.describe ActivityPub::NoteSerializer do
           'name' => 'Volunteers at Bethesda Terrace'
         )
       end
+
+      context 'without a description' do
+        let!(:media) { Fabricate(:media_attachment, account: account, status: parent, type: :image, description: nil) }
+
+        it 'names the banner after the event, which Mobilizon needs' do
+          expect(subject['image']).to include('name' => 'Central Park cleanup')
+        end
+      end
     end
   end
 
