@@ -114,7 +114,7 @@ RSpec.describe StatusesHelper do
     context 'with an event' do
       before { Fabricate(:event, status:) }
 
-      it { is_expected.to eq('Central Park cleanup') }
+      it { is_expected.to eq("Central Park cleanup hosted by #{helper.display_name(status.account)} (#{helper.acct(status.account)})") }
     end
   end
 

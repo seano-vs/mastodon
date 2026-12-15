@@ -1896,6 +1896,7 @@ en:
       invalid: The event details are invalid
       not_joinable: This event is not taking RSVPs
       poll_conflict: A post cannot have both an event and a poll
+    hosted_title: "%{name} hosted by %{author}"
     online: Online
     time_range: "%{starts_at} – %{ends_at}"
     time_with_zone: "%{time} %{zone}"

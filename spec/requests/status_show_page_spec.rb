@@ -49,7 +49,7 @@ RSpec.describe 'Statuses' do
       get "/@#{account.username}/#{status.id}"
 
       expect(response.parsed_body.at('title').text).to include 'Central Park cleanup'
-      expect(head_meta_content('og:title')).to eq 'Central Park cleanup'
+      expect(head_meta_content('og:title')).to eq "Central Park cleanup hosted by #{display_name(account)} (#{acct(account)})"
       expect(head_meta_content('og:description')).to eq 'Dec 05, 2026, 10:30 EST · Central Park'
     end
   end
