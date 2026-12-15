@@ -18,6 +18,7 @@ import {
 } from '@/mastodon/store';
 import { isServerFeatureEnabled } from '@/mastodon/utils/environment';
 
+import { Conceal } from '../conceal';
 import { Hotkeys } from '../hotkeys';
 import { Poll } from '../poll';
 
@@ -258,11 +259,10 @@ export const Status: React.FC<StatusProps> = ({
 
           <StatusWarning statusId={status.id} wrapperId={contentWrapperId} />
 
-          <div
+          <Conceal
+            active={isHidden}
             className={classNames(
               classes.contentWrapper,
-              classes.contentWarningBlur,
-              isHidden && classes.contentWarningBlurActive,
               !filterDisabled && isFiltered && classes.isFiltered,
             )}
             id={contentWrapperId}
@@ -312,7 +312,7 @@ export const Status: React.FC<StatusProps> = ({
               hashtags={hashtagsInBar}
               accountId={status.account.id}
             />
-          </div>
+          </Conceal>
 
           {(variant === 'page' || (showActions && !isQuotedPost)) && (
             <footer>
