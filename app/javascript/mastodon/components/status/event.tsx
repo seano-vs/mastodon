@@ -91,7 +91,6 @@ export const StatusEvent: React.FC<{
         event.cancelled && classes.cancelled,
       )}
     >
-      {/* Drawn like a desk calendar: rings hooked through a tinted header */}
       <div className={classes.bar} aria-hidden>
         {[25, 50, 75].map((at) => (
           <svg
@@ -109,118 +108,112 @@ export const StatusEvent: React.FC<{
       {banner && <div className={classes.banner}>{banner}</div>}
 
       <div className={classes.page}>
-        <div className={classes.content}>
-          <div className={classes.header}>
-            <strong className={classes.name}>{event.name}</strong>
+        <div className={classes.header}>
+          <strong className={classes.name}>{event.name}</strong>
 
-            {event.cancelled && (
-              <span className={classes.badge}>
+          {event.cancelled && (
+            <span className={classes.badge}>
+              <FormattedMessage
+                id='status.event.cancelled'
+                defaultMessage='Cancelled'
+              />
+            </span>
+          )}
+        </div>
+
+        <p className={classes.detail}>
+          <Icon id='calendar' icon={CalendarBlankIcon} aria-hidden />
+          <time className={classes.time} dateTime={event.starts_at}>
+            {formatTime({ ...dateFormat, timeZone: eventTimeZone })}
+            {showLocalTime && (
+              <>
+                {' '}
                 <FormattedMessage
-                  id='status.event.cancelled'
-                  defaultMessage='Cancelled'
+                  id='status.event.local_time'
+                  defaultMessage='({time} your time)'
+                  values={{ time: formatTime(localDateFormat) }}
                 />
-              </span>
+              </>
             )}
-          </div>
+          </time>
+        </p>
 
+        {event.online ? (
           <p className={classes.detail}>
-            <Icon id='calendar' icon={CalendarBlankIcon} aria-hidden />
-            <time className={classes.time} dateTime={event.starts_at}>
-              {formatTime({ ...dateFormat, timeZone: eventTimeZone })}
-              {showLocalTime && (
-                <>
-                  {' '}
-                  <FormattedMessage
-                    id='status.event.local_time'
-                    defaultMessage='({time} your time)'
-                    values={{ time: formatTime(localDateFormat) }}
-                  />
-                </>
-              )}
-            </time>
+            <Icon id='globe' icon={GlobeIcon} aria-hidden />
+            {event.location ? (
+              <a
+                href={event.location}
+                target='_blank'
+                rel='noopener nofollow noreferrer'
+              >
+                {displayUrl(event.location)}
+              </a>
+            ) : (
+              <FormattedMessage
+                id='status.event.online'
+                defaultMessage='Online'
+              />
+            )}
           </p>
-
-          {event.online ? (
+        ) : (
+          event.location && (
             <p className={classes.detail}>
-              <Icon id='globe' icon={GlobeIcon} aria-hidden />
-              {event.location ? (
-                <a
-                  href={event.location}
-                  target='_blank'
-                  rel='noopener nofollow noreferrer'
-                >
-                  {displayUrl(event.location)}
-                </a>
+              <Icon id='map-pin' icon={MapPinIcon} aria-hidden />
+              <span>{event.location}</span>
+            </p>
+          )
+        )}
+
+        <div className={classes.actions}>
+          {onToggleRsvp && (
+            <button
+              type='button'
+              className={classNames(
+                classes.rsvp,
+                event.participating && classes.going,
+              )}
+              aria-pressed={!!event.participating}
+              onClick={onToggleRsvp}
+            >
+              <Icon id='calendar-check' icon={CalendarCheckIcon} aria-hidden />
+              {event.participating ? (
+                <FormattedMessage
+                  id='status.event.going'
+                  defaultMessage='Going'
+                />
               ) : (
                 <FormattedMessage
-                  id='status.event.online'
-                  defaultMessage='Online'
+                  id='status.event.rsvp'
+                  defaultMessage="I'm going"
                 />
               )}
-            </p>
-          ) : (
-            event.location && (
-              <p className={classes.detail}>
-                <Icon id='map-pin' icon={MapPinIcon} aria-hidden />
-                <span>{event.location}</span>
-              </p>
-            )
+            </button>
           )}
 
-          <div className={classes.actions}>
-            {onToggleRsvp && (
-              <button
-                type='button'
-                className={classNames(
-                  classes.rsvp,
-                  event.participating && classes.going,
-                )}
-                aria-pressed={!!event.participating}
-                onClick={onToggleRsvp}
-              >
-                <Icon
-                  id='calendar-check'
-                  icon={CalendarCheckIcon}
-                  aria-hidden
-                />
-                {event.participating ? (
-                  <FormattedMessage
-                    id='status.event.going'
-                    defaultMessage='Going'
-                  />
-                ) : (
-                  <FormattedMessage
-                    id='status.event.rsvp'
-                    defaultMessage="I'm going"
-                  />
-                )}
-              </button>
-            )}
+          {!event.cancelled && (
+            <a
+              className={classes.addToCalendar}
+              href={calendarHref}
+              download='event.ics'
+            >
+              <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
+              <FormattedMessage
+                id='status.event.add_to_calendar'
+                defaultMessage='Add to calendar'
+              />
+            </a>
+          )}
 
-            {!event.cancelled && (
-              <a
-                className={classes.addToCalendar}
-                href={calendarHref}
-                download='event.ics'
-              >
-                <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
-                <FormattedMessage
-                  id='status.event.add_to_calendar'
-                  defaultMessage='Add to calendar'
-                />
-              </a>
-            )}
-
-            {!!event.participants_count && (
-              <span className={classes.count}>
-                <FormattedMessage
-                  id='status.event.participants'
-                  defaultMessage='{count, plural, one {# going} other {# going}}'
-                  values={{ count: event.participants_count }}
-                />
-              </span>
-            )}
-          </div>
+          {!!event.participants_count && (
+            <span className={classes.count}>
+              <FormattedMessage
+                id='status.event.participants'
+                defaultMessage='{count, plural, one {# going} other {# going}}'
+                values={{ count: event.participants_count }}
+              />
+            </span>
+          )}
         </div>
       </div>
 

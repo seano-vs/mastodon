@@ -42,8 +42,7 @@ const foldLine = (line: string) => {
 };
 
 /**
- * Builds a minimal iCalendar file for a single event, suitable for
- * importing into calendar applications.
+ * An iCalendar file with just this event, for "Add to calendar"
  */
 export function eventToICalendar(
   event: ApiEventJSON,

@@ -98,8 +98,8 @@ module StatusesHelper
     "#{display_name(status.account)} (#{acct(status.account)})"
   end
 
-  # Link previews of events lead with what and when, as apps cut descriptions
-  # short; any image is the preview's own. Content warnings hide all of it
+  # Apps cut link previews short, so events lead with when and where. The
+  # preview shows any image itself. A content warning hides the event
   def event_preview?(status)
     status.with_event? && status.spoiler_text.blank?
   end

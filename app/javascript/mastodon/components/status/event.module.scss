@@ -1,7 +1,6 @@
 @use '@/styles/mastodon/mixins';
 
-// Drawn like a desk calendar: ring hooks through a tinted header strip, and
-// a dog-eared bottom-right corner folded over with rounded edges
+// A desk calendar page: rings at the top and a folded bottom-right corner
 .event {
   --event-accent: var(--color-text-brand);
 
@@ -47,7 +46,6 @@
   background: var(--event-tint);
 }
 
-// A ring's y=11 is the card's outer top edge
 .ring,
 .fold {
   position: absolute;
@@ -60,7 +58,7 @@
 }
 
 .ring {
-  // 1.5x the viewBox, so its y=11 sits 16.5px down
+  // Drawn at 1.5x, so the path's y=11 lands on the card's top edge
   top: calc(-16.5px - var(--event-stroke));
   width: 24px;
   height: 45px;
@@ -80,10 +78,8 @@
   fill: var(--event-tint);
 }
 
-// Inset like the details below, at full width and uncropped. The post's
-// media is <div><wrapper><blur><gallery>, and the wrapper otherwise shrinks
-// tall images to a maximum height, from a rule we need the doubled class to
-// outrank
+// Show the whole image at full width. The doubled class outranks the media
+// wrapper's own height limit
 .banner {
   padding: var(--space-3) var(--space-3) 0;
 }
@@ -101,18 +97,11 @@
 
 .page {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
-
-.content {
-  display: flex;
   flex-direction: column;
-  flex: 1;
   align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
+  padding: var(--space-3);
 }
 
 .header {

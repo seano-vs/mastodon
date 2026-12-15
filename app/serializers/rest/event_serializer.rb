@@ -12,7 +12,8 @@ class REST::EventSerializer < ActiveModel::Serializer
     object.participants_count if object.local?
   end
 
-  # shortcut: one query per event shown, batch it like favourites if event-heavy timelines get slow
+  # One query per event, unlike favourites and bookmarks, which
+  # StatusRelationshipsPresenter loads for a whole page at once
   def participating
     object.participating?(scope.account)
   end

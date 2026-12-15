@@ -54,7 +54,7 @@ export const ComposeEventForm: React.FC = () => {
     [dispatch],
   );
 
-  // A place and a link make no sense in each other's field
+  // The location field holds a place or a link, so switching clears it
   const handleOnlineChange: React.ChangeEventHandler<HTMLInputElement> =
     useCallback(
       ({ target }) => {

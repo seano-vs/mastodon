@@ -108,7 +108,6 @@ export const Status: React.FC<StatusProps> = ({
   );
   const statusId = status?.id;
 
-  // RSVPs to events
   const dispatch = useAppDispatch();
   const { signedIn } = useIdentity();
   const participating = !!status?.event?.participating;
@@ -117,7 +116,7 @@ export const Status: React.FC<StatusProps> = ({
     isServerFeatureEnabled('outgoing_events') &&
     !!status?.event &&
     !status.event.cancelled;
-  // An event's image shows at the top of its card, like on Mobilizon
+  // An event's image goes at the top of its card
   const mediaInEvent =
     !!status?.event && status.media_attachments[0]?.type === 'image';
   const handleToggleRsvp = useCallback(() => {
