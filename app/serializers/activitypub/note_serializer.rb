@@ -211,7 +211,8 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   def end_time
     return closed if object.preloadable_poll
 
-    (object.event.ends_at || open_ended_event_end).iso8601
+    # FEP-8a8e requires an end time even for open-ended events
+    object.event.end_time.iso8601
   end
 
   def end_time?
@@ -224,12 +225,6 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
 
   def open_ended_event?
     event? && object.event.ends_at.nil?
-  end
-
-  # FEP-8a8e requires an end time even for open-ended events, which are taken
-  # to end with the day they start on
-  def open_ended_event_end
-    object.event.starts_at.in_time_zone(object.event.time_zone || 'UTC').end_of_day
   end
 
   def voters_count

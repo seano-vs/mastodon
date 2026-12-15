@@ -1,6 +1,7 @@
 @use '@/styles/mastodon/mixins';
 
-// A desk calendar page: rings at the top and a folded bottom-right corner
+// A desk calendar page: rings at the top and a folded bottom corner at the
+// end of the line (bottom-right, or bottom-left in right-to-left languages)
 .event {
   --event-accent: var(--color-text-brand);
 
@@ -36,6 +37,16 @@
     calc(100% - var(--event-fold) - 18px) calc(100% + 20px),
     -20px calc(100% + 20px)
   );
+
+  :global(.rtl) & {
+    clip-path: polygon(
+      -20px -20px,
+      calc(100% + 20px) -20px,
+      calc(100% + 20px) calc(100% + 20px),
+      calc(var(--event-fold) + 18px) calc(100% + 20px),
+      -20px calc(100% - var(--event-fold) - 18px)
+    );
+  }
 }
 
 .cancelled {
@@ -74,13 +85,19 @@
   }
 }
 
-// Physical bottom/right to match the clip-path
+// Physical sides to match the clip-path
 .fold {
   right: calc(-1 * var(--event-stroke));
   bottom: calc(-1 * var(--event-stroke));
   width: var(--event-fold);
   height: var(--event-fold);
   fill: var(--event-tint);
+
+  :global(.rtl) & {
+    right: auto;
+    left: calc(-1 * var(--event-stroke));
+    transform: scaleX(-1);
+  }
 }
 
 .banner {

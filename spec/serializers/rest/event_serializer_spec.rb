@@ -7,6 +7,8 @@ RSpec.describe REST::EventSerializer do
 
   let(:event) { Fabricate(:event, starts_at: '2026-12-05T15:30:00Z') }
 
+  before { travel_to '2026-12-01T00:00:00Z' }
+
   it 'serializes the event' do
     expect(subject).to eq(
       'name' => 'Central Park cleanup',

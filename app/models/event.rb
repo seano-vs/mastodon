@@ -48,7 +48,12 @@ class Event < ApplicationRecord
   # We only send RSVPs that are accepted without approval, as we have no way
   # to show one waiting for it
   def joinable?
-    !cancelled? && (local? || join_mode == 'free')
+    !cancelled? && !end_time.past? && (local? || join_mode == 'free')
+  end
+
+  # Open-ended events are taken to end with the day they start on
+  def end_time
+    ends_at || starts_at.in_time_zone(time_zone || 'UTC').end_of_day
   end
 
   def participating?(account)
