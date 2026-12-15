@@ -46,6 +46,34 @@ module StatusesHelper
     status.preloadable_poll.options.map { |o| "[ ] #{o}" }.join("\n")
   end
 
+  def event_summary(event)
+    [event_title(event), event_details_summary(event)].join(' · ')
+  end
+
+  def event_title(event)
+    event.scheduled? ? event.name : t("events.titles.#{event.state}", name: event.name)
+  end
+
+  def event_details_summary(event)
+    location = event.location.presence || (t('events.online') if event.online?)
+
+    [event_time_summary(event), location].compact_blank.join(' · ')
+  end
+
+  def event_time_summary(event)
+    time_zone = ActiveSupport::TimeZone[event.time_zone.to_s] || ActiveSupport::TimeZone['UTC']
+    starts_at = event.starts_at.in_time_zone(time_zone)
+    return l(starts_at, format: :with_time_zone) if event.ends_at.nil?
+
+    ends_at = event.ends_at.in_time_zone(time_zone)
+    ends_at_text = l(ends_at, format: ends_at.to_date == starts_at.to_date ? :time : :default)
+
+    # Daylight saving time may start or end during the event
+    starts_at_text = starts_at.zone == ends_at.zone ? l(starts_at) : t('events.time_with_zone', time: l(starts_at), zone: starts_at.zone)
+
+    t('events.time_range', starts_at: starts_at_text, ends_at: t('events.time_with_zone', time: ends_at_text, zone: ends_at.zone))
+  end
+
   def status_classnames(status, is_quote)
     if is_quote
       'status--is-quote'
@@ -55,6 +83,8 @@ module StatusesHelper
   end
 
   def status_description(status)
+    return event_status_description(status) if event_preview?(status)
+
     components = [[media_summary(status), status_text_summary(status)].compact_blank.join(' · ')]
 
     if status.spoiler_text.blank?
@@ -63,6 +93,21 @@ module StatusesHelper
     end
 
     components.compact_blank.join("\n\n")
+  end
+
+  def status_og_title(status)
+    return t('events.hosted_title', name: event_title(status.event), author: acct(status.account)) if event_preview?(status)
+
+    "#{display_name(status.account)} (#{acct(status.account)})"
+  end
+
+  # A content warning hides the event
+  def event_preview?(status)
+    status.with_event? && status.spoiler_text.blank?
+  end
+
+  def event_status_description(status)
+    [event_details_summary(status.event), status.text].compact_blank.join("\n\n")
   end
 
   # This logic should be kept in sync with https://github.com/mastodon/mastodon/blob/425311e1d95c8a64ddac6c724fca247b8b893a82/app/javascript/mastodon/features/status/components/card.jsx#L160

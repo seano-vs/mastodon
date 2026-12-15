@@ -18,8 +18,10 @@ import {
   submitCompose,
 } from '@/mastodon/actions/compose';
 import {
+  changeComposeEvent,
   changeComposeVisibility,
   PRIVATE_QUOTE_MODAL_ID,
+  removeComposeEvent,
   replyComposeById,
 } from '@/mastodon/actions/compose_typed';
 import { openModal } from '@/mastodon/actions/modal';
@@ -29,6 +31,11 @@ import type {
   StatusVisibility,
 } from '@/mastodon/api_types/statuses';
 import { countableText } from '@/mastodon/features/compose/util/counter';
+import {
+  composeEventEndsBeforeStart,
+  isComposeEventComplete,
+} from '@/mastodon/features/compose/util/event';
+import type { ComposeEvent } from '@/mastodon/features/compose/util/event';
 import {
   createAppSelector,
   createAppThunk,
@@ -55,7 +62,11 @@ type DisplayState = 'hidden' | 'showing' | 'minimized';
 
 export type ComposeType = 'post' | 'message' | 'reply' | 'replyPrivate';
 
-export type ComposerPublishError = 'empty' | 'too-long';
+export type ComposerPublishError =
+  | 'empty'
+  | 'too-long'
+  | 'event-incomplete'
+  | 'event-ends-before-start';
 
 interface ComposerState {
   displayState: DisplayState;
@@ -135,6 +146,16 @@ const composerSlice = createSlice({
   extraReducers(builder) {
     builder.addMatcher(
       (action) =>
+        changeComposeEvent.match(action) || removeComposeEvent.match(action),
+      (state) => {
+        state.publishErrors = state.publishErrors.filter(
+          (error) =>
+            error !== 'event-incomplete' && error !== 'event-ends-before-start',
+        );
+      },
+    );
+    builder.addMatcher(
+      (action) =>
         isAction(action) &&
         [
           COMPOSE_REPLY,
@@ -200,6 +221,7 @@ export const selectComposerIsChanged = createAppSelector(
     (state) => state.compose.get('text') as string,
     (state) => state.compose.get('spoiler_text') as string,
     (state) => !!state.compose.get('poll'),
+    (state) => !!state.compose.get('event'),
     (state) => !!state.compose.get('quoted_status_id'),
     (state) =>
       state.compose.get(
@@ -212,6 +234,7 @@ export const selectComposerIsChanged = createAppSelector(
     text,
     spoilerText,
     hasPoll,
+    hasEvent,
     hasQuote,
     attachments,
     pendingAttachmentsNum,
@@ -220,6 +243,7 @@ export const selectComposerIsChanged = createAppSelector(
     text !== initialText ||
     spoilerText.trim().length > 0 ||
     hasPoll ||
+    hasEvent ||
     hasQuote ||
     attachments.size > 0 ||
     pendingAttachmentsNum > 0,
@@ -343,7 +367,12 @@ export const submitComposer = createAppThunk(
       (compose.get('text') as string) + (compose.get('spoiler_text') as string);
 
     const attachments = compose.get('media_attachments');
-    if (!text.trim() && isList(attachments) && attachments.isEmpty()) {
+    if (
+      !text.trim() &&
+      isList(attachments) &&
+      attachments.isEmpty() &&
+      !compose.get('event')
+    ) {
       dispatch(composerSlice.actions.addError('empty'));
     }
 
@@ -352,6 +381,13 @@ export const submitComposer = createAppThunk(
     const textLength = length(countableText(text));
     if (textLength > maxChars) {
       dispatch(composerSlice.actions.addError('too-long'));
+    }
+
+    const event = compose.get('event') as ComposeEvent | null;
+    if (event && !isComposeEventComplete(event)) {
+      dispatch(composerSlice.actions.addError('event-incomplete'));
+    } else if (event && composeEventEndsBeforeStart(event)) {
+      dispatch(composerSlice.actions.addError('event-ends-before-start'));
     }
 
     // We need to get a fresh state to detect the dispatched errors.

@@ -17,6 +17,12 @@
 - [FEP-3b86: Activity Intents](https://codeberg.org/fediverse/fep/src/branch/main/fep/3b86/fep-3b86.md): offer handlers for `Object` and `Create` (with support for the `content` parameter only), has support for the `Follow`, `Announce`, `Like` and `Object` intents
 - [FEP-521a: Representing actor's public keys](https://codeberg.org/fediverse/fep/src/branch/main/fep/521a/fep-521a.md): starting with Mastodon 4.7, we support RSA and Ed25519 keys exposed through FEP-521a, but we do not expose our keys this way
 - [FEP-8b32: Object Integrity Proofs](https://codeberg.org/fediverse/fep/src/branch/main/fep/8b32/fep-8b32.md): starting with Mastodon 4.7, we support top-level Object Integrity Proofs using the `eddsa-jcs-2022` cryptosuite, but we do not emit any Object Integrity Proof
+- [FEP-8a8e: A common approach to using the Event object type](https://codeberg.org/fediverse/fep/src/branch/main/fep/8a8e/fep-8a8e.md):
+  - `Event` objects with a `name` and a `startTime` are shown as events, with their `endTime` (unless `displayEndTime` is false), `timezone`, first usable `location` (a `Place`, or a `VirtualLocation` or Mobilizon's `isOnline` for online events), banner (the attachment marked with `isBannerImage`, or else `image`), `joinMode`, and status (`eventStatus`, or Mobilizon's iCalendar `status`). Postponed and tentative events are shown as such, and so are events with a status we do not recognize, rather than as scheduled; postponed events may have only a `previousStartTime`. Other `Event` objects are converted to a link like other unsupported types.
+  - Their `summary` is only shown when there is no `content`, and is not treated as a content warning unless the object is `sensitive`.
+  - With the experimental `outgoing_events` feature, posts with an event are sent as `Event` objects with the same properties (an `eventStatus` of `EventScheduled` or `EventCancelled`), the post's first image as `image`, and a `joinMode` of `free`. Open-ended events get an `endTime` at the end of the day they start on, with `displayEndTime` set to false. Software without `Event` support may only show the event's `name` and a link.
+  - Changes to an event are edits of its post, and are only applied from an `Update` with a newer `updated`. They are also delivered to everyone going to it, including when the event is removed.
+  - RSVPs are `Join` activities. We only send them to events with a `joinMode` of `free`, and withdraw them with `Leave`; an `Ignore` or `Reject` of our `Join` withdraws it too. We answer a `Join` to a local event with an `Accept`, or an `Ignore` if it takes none, and a `Leave` or an `Undo` of the `Join` withdraws it.
 
 ## ActivityPub in Mastodon
 
@@ -89,6 +95,8 @@ The following table summarizes those limits.
 | Profile fields (actor `PropertyValue` attachments) name/value | 2047       | Field name/value is truncated      |
 | Number of profile fields (actor `PropertyValue` attachments)  | 50         | Fields list is truncated           |
 | Poll options (number of `anyOf`/`oneOf` in a `Question`)      | 500        | Items list is truncated            |
+| Event title (`Event` `name`)                                  | 256        | Title will be truncated            |
+| Event location (`Event` `location` name and address)          | 2048       | Location will be truncated         |
 | Account username (actor `preferredUsername`) length           | 2048       | **Actor will be rejected**         |
 | Account display name (actor `name`) length                    | 2048       | Display name will be truncated     |
 | Account note (actor `summary`) length                         | 20kB       | Account note will be truncated     |

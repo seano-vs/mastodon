@@ -1,22 +1,31 @@
-import { useId, useMemo } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 
 import classNames from 'classnames';
 
 import type { Merge } from 'type-fest';
 
+import { toggleParticipation } from '@/mastodon/actions/interactions_typed';
 import { useToggle } from '@/mastodon/hooks/useToggle';
+import { useIdentity } from '@/mastodon/identity_context';
 import { displayMedia, showStatsInFeed } from '@/mastodon/initial_state';
 import type { ExpandedStatusShape } from '@/mastodon/models/status';
 import { selectMediaFilters } from '@/mastodon/selectors/filters';
 import { selectStatusLoadingState } from '@/mastodon/selectors/statuses';
-import { createAppSelector, useAppSelector } from '@/mastodon/store';
+import {
+  createAppSelector,
+  useAppDispatch,
+  useAppSelector,
+} from '@/mastodon/store';
+import { isServerFeatureEnabled } from '@/mastodon/utils/environment';
 
+import { Conceal } from '../conceal';
 import { Hotkeys } from '../hotkeys';
 import { Poll } from '../poll';
 
 import { StatusActionBar } from './action_bar';
 import { StatusAttachments } from './attachments';
 import { StatusContent } from './content';
+import { StatusEvent } from './event';
 import { StatusHashtagBar } from './hashtag_bar';
 import { computeHashtagBarForStatus } from './hashtag_utils';
 import { StatusHeader } from './header';
@@ -99,6 +108,32 @@ export const Status: React.FC<StatusProps> = ({
     selectStatusReblog(state, { statusId: id, contextType }),
   );
   const statusId = status?.id;
+
+  const dispatch = useAppDispatch();
+  const { signedIn } = useIdentity();
+  const participating = !!status?.event?.participating;
+  // Withdrawing stays possible after an event stops taking RSVPs
+  const canRsvp =
+    signedIn &&
+    isServerFeatureEnabled('outgoing_events') &&
+    !!status?.event &&
+    (status.event.joinable || participating);
+  const [rsvpPending, setRsvpPending] = useState(false);
+  // An event's only image goes at the top of its card, as its banner
+  const mediaInEvent =
+    !!status?.event &&
+    status.media_attachments.length === 1 &&
+    status.media_attachments[0]?.type === 'image';
+  const handleToggleRsvp = useCallback(() => {
+    if (statusId) {
+      setRsvpPending(true);
+      void dispatch(toggleParticipation({ statusId, participating })).finally(
+        () => {
+          setRsvpPending(false);
+        },
+      );
+    }
+  }, [dispatch, statusId, participating]);
 
   // Display
   const screenReaderText = useTextForScreenReader({
@@ -224,15 +259,30 @@ export const Status: React.FC<StatusProps> = ({
 
           <StatusWarning statusId={status.id} wrapperId={contentWrapperId} />
 
-          <div
+          <Conceal
+            active={isHidden}
             className={classNames(
               classes.contentWrapper,
-              classes.contentWarningBlur,
-              isHidden && classes.contentWarningBlurActive,
               !filterDisabled && isFiltered && classes.isFiltered,
             )}
             id={contentWrapperId}
           >
+            {/* Above the text, so collapsing a long post only cuts the text */}
+            {status.event && (
+              <StatusEvent
+                event={status.event}
+                uri={status.uri}
+                url={status.url}
+                onToggleRsvp={canRsvp ? handleToggleRsvp : undefined}
+                rsvpPending={rsvpPending}
+                banner={
+                  mediaInEvent && (
+                    <StatusAttachments statusId={status.id} fullWidth />
+                  )
+                }
+              />
+            )}
+
             <StatusContent
               status={status}
               statusContent={statusContent}
@@ -249,7 +299,7 @@ export const Status: React.FC<StatusProps> = ({
                 />
               )}
 
-              <StatusAttachments statusId={status.id} />
+              {!mediaInEvent && <StatusAttachments statusId={status.id} />}
 
               {status.quote && (
                 <StatusQuote {...status.quote} parentId={status.id} />
@@ -262,7 +312,7 @@ export const Status: React.FC<StatusProps> = ({
               hashtags={hashtagsInBar}
               accountId={status.account.id}
             />
-          </div>
+          </Conceal>
 
           {(variant === 'page' || (showActions && !isQuotedPost)) && (
             <footer>

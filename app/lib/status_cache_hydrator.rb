@@ -92,6 +92,9 @@ class StatusCacheHydrator
       end
     end
 
+    # Unlike poll votes, RSVPs can come before an edit is delivered
+    payload[:event][:participating] = status.event.participating?(account) if payload[:event]
+
     payload[:card][:missing_attribution] = status.preview_card.unverified_author_account_id == account.id if payload[:card]
 
     # Nested statuses are more likely to have a stale cache

@@ -5,6 +5,7 @@
 # Table name: status_edits
 #
 #  id                           :bigint(8)        not null, primary key
+#  event                        :jsonb
 #  media_descriptions           :text             is an Array
 #  ordered_media_attachment_ids :bigint(8)        is an Array
 #  poll_options                 :string           is an Array
@@ -50,6 +51,14 @@ class StatusEdit < ApplicationRecord
 
   def with_preview_card?
     false
+  end
+
+  def event
+    Event.new(super) if super.present?
+  end
+
+  def with_event?
+    self[:event].present?
   end
 
   def with_media?

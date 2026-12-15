@@ -51,10 +51,12 @@ import {
 import { useAppSelector, useAppDispatch } from '@/mastodon/store';
 import type { AppDispatch } from '@/mastodon/store';
 import type { OnElementHandler } from '@/mastodon/utils/html';
+import { knownTimeZone } from '@/mastodon/utils/time_zones';
 
 import { FOCUS_TARGET } from '../navigation_focus_target';
 
 import { boostItemState, quoteItemState } from './boost_button_utils';
+import { eventDateFormat } from './event';
 import { useElementHandledLink } from './handled_link';
 import {
   StatusBookmarkActiveIcon,
@@ -433,6 +435,29 @@ const screenReaderMessages = defineMessages({
   boosted: { id: 'status.reblogged_by', defaultMessage: '{name} boosted' },
 });
 
+const eventScreenReaderMessages = defineMessages({
+  scheduled: {
+    id: 'status.contains_event',
+    defaultMessage: 'Event: {name}, {date}',
+  },
+  cancelled: {
+    id: 'status.contains_cancelled_event',
+    defaultMessage: 'Cancelled event: {name}, {date}',
+  },
+  postponed: {
+    id: 'status.contains_postponed_event',
+    defaultMessage: 'Postponed event: {name}, {date}',
+  },
+  tentative: {
+    id: 'status.contains_tentative_event',
+    defaultMessage: 'Tentative event: {name}, {date}',
+  },
+  unknown: {
+    id: 'status.contains_event_with_unknown_state',
+    defaultMessage: 'Event with unknown status: {name}, {date}',
+  },
+});
+
 const domParser = new DOMParser();
 export function useTextForScreenReader({
   statusId,
@@ -472,6 +497,19 @@ export function useTextForScreenReader({
         ? status.account.acct.split('@')[0]
         : displayName,
       contentText,
+      status.event && !status.hidden
+        ? intl.formatMessage(eventScreenReaderMessages[status.event.state], {
+            name: status.event.name,
+            date: intl.formatDate(status.event.starts_at, {
+              ...eventDateFormat,
+              timeZone: knownTimeZone(status.event.time_zone),
+            }),
+          })
+        : undefined,
+      // Links to online events are left out, as they read badly
+      status.event && !status.hidden && !status.event.online
+        ? (status.event.location ?? undefined)
+        : undefined,
       status.quote
         ? intl.formatMessage(screenReaderMessages.contains_quote)
         : undefined,

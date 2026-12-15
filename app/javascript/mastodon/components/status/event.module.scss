@@ -1,0 +1,232 @@
+@use '@/styles/mastodon/mixins';
+
+// A desk calendar page: rings at the top and a folded bottom corner at the
+// end of the line (bottom-right, or bottom-left in right-to-left languages)
+.event {
+  --event-accent: var(--color-text-brand);
+
+  // Opaque, so the folded flap hides what's under it. Untinted where
+  // color-mix() is not supported
+  --event-tint: var(--color-bg-primary);
+  --event-stroke: 2px;
+  --event-fold: 24px;
+
+  @supports (color: color-mix(in srgb, red, blue)) {
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-accent) 30%,
+      var(--color-bg-primary)
+    );
+  }
+
+  position: relative;
+
+  // Room for the rings, which the post's wrapper would clip, and the same
+  // inset as the post's text
+  margin-block-start: 20px;
+  margin-inline: 2px;
+  border: var(--event-stroke) solid var(--event-accent);
+  border-radius: var(--radius-3);
+
+  // Cut off the folded corner (just past the flap's stroke). The outer
+  // margin leaves the rings and focus rings unclipped
+  clip-path: polygon(
+    -20px -20px,
+    calc(100% + 20px) -20px,
+    calc(100% + 20px) calc(100% - var(--event-fold) - 18px),
+    calc(100% - var(--event-fold) - 18px) calc(100% + 20px),
+    -20px calc(100% + 20px)
+  );
+
+  :global(.rtl) & {
+    clip-path: polygon(
+      -20px -20px,
+      calc(100% + 20px) -20px,
+      calc(100% + 20px) calc(100% + 20px),
+      calc(var(--event-fold) + 18px) calc(100% + 20px),
+      -20px calc(100% - var(--event-fold) - 18px)
+    );
+  }
+}
+
+.inactive {
+  --event-accent: var(--color-text-disabled);
+}
+
+.bar {
+  position: relative;
+  height: 30px;
+  border-block-end: var(--event-stroke) solid var(--event-accent);
+  border-start-start-radius: calc(var(--radius-3) - var(--event-stroke));
+  border-start-end-radius: calc(var(--radius-3) - var(--event-stroke));
+  background: var(--event-tint);
+}
+
+.ring,
+.fold {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: var(--event-accent);
+  stroke-width: var(--event-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ring {
+  // Drawn at 1.5x, so the path's y=11 lands on the card's top edge
+  top: calc(-16.5px - var(--event-stroke));
+  width: 24px;
+  height: 45px;
+  margin-inline-start: -12px;
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+// Physical sides to match the clip-path
+.fold {
+  right: calc(-1 * var(--event-stroke));
+  bottom: calc(-1 * var(--event-stroke));
+  width: var(--event-fold);
+  height: var(--event-fold);
+  fill: var(--event-tint);
+
+  :global(.rtl) & {
+    right: auto;
+    left: calc(-1 * var(--event-stroke));
+    transform: scaleX(-1);
+  }
+}
+
+.banner {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name {
+  @include mixins.type-body-strong;
+
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  @include mixins.type-label;
+
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-2);
+  color: var(--color-text-error);
+  background: var(--color-bg-error-softest);
+}
+
+.inactive .time {
+  text-decoration: line-through;
+}
+
+.detail,
+.addToCalendar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  svg {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+.detail {
+  @include mixins.type-meta;
+
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--color-text-brand);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-block-start: var(--space-1);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.rsvp {
+  @include mixins.type-label;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: var(--event-stroke) solid var(--event-accent);
+  border-radius: var(--radius-round);
+  color: var(--color-text-brand);
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-bg-brand-softest);
+  }
+
+  &:disabled {
+    cursor: wait;
+  }
+}
+
+.going {
+  color: var(--color-text-on-brand-base);
+  background: var(--color-bg-brand-base);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-bg-brand-base-hover);
+  }
+}
+
+.count {
+  @include mixins.type-meta;
+
+  color: var(--color-text-secondary);
+}
+
+.addToCalendar {
+  @include mixins.type-label;
+
+  color: var(--color-text-brand);
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

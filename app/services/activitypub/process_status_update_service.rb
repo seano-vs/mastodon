@@ -20,6 +20,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     @account                   = status.account
     @media_attachments_changed = false
     @poll_changed              = false
+    @event_changed             = false
     @quote_changed             = false
     @request_id                = request_id
     @quote                     = nil
@@ -52,6 +53,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
         update_media_attachments!
         update_interaction_policies!
         update_poll!
+        update_event!
         update_immediate_attributes!
         update_metadata!
         update_counts!
@@ -91,7 +93,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     previous_media_attachments     = @status.media_attachments.to_a
     previous_media_attachments_ids = @status.ordered_media_attachment_ids || previous_media_attachments.map(&:id)
 
-    as_array(@json['attachment']).each do |attachment|
+    @status_parser.attachments.each do |attachment|
       if attachment['href'].present?
         preview_card_parser = ActivityPub::Parser::PreviewCardParser.new(attachment)
         @next_links << preview_card_parser.url if preview_card_parser.url.present?
@@ -179,13 +181,17 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     end
   end
 
+  def update_event!
+    @event_changed = @status.apply_event!(@status_parser.event_attributes)
+  end
+
   def update_immediate_attributes!
     @status.text         = @status_parser.processed_text
     @status.spoiler_text = @status_parser.processed_spoiler_text
     @status.sensitive    = @account.sensitized? || @status_parser.sensitive || false
     @status.language     = @status_parser.language
 
-    @significant_changes = text_significantly_changed? || @status.spoiler_text_changed? || @media_attachments_changed || @poll_changed || @quote_changed
+    @significant_changes = text_significantly_changed? || @status.spoiler_text_changed? || @media_attachments_changed || @poll_changed || @event_changed || @quote_changed
 
     @status.edited_at = @status_parser.edited_at if significant_changes?
 

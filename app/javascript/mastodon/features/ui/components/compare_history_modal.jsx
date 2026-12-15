@@ -13,6 +13,7 @@ import { IconButton } from 'mastodon/components/button';
 import InlineAccount from 'mastodon/components/inline_account';
 import MediaAttachments from 'mastodon/components/media_attachments';
 import { RelativeTimestamp } from 'mastodon/components/relative_timestamp';
+import { StatusEvent } from '@/mastodon/components/status/event';
 import { EmojiHTML } from '@/mastodon/components/emoji/html';
 import { CustomEmojiProvider } from '@/mastodon/components/emoji/context';
 import { XIcon } from '@phosphor-icons/react';
@@ -20,6 +21,8 @@ import { injectIntl } from '@/mastodon/components/intl';
 
 const mapStateToProps = (state, { statusId }) => ({
   language: state.getIn(['statuses', statusId, 'language']),
+  uri: state.getIn(['statuses', statusId, 'uri']),
+  url: state.getIn(['statuses', statusId, 'url']),
   versions: state.getIn(['history', statusId, 'items']),
 });
 
@@ -41,12 +44,14 @@ class CompareHistoryModal extends PureComponent {
     index: PropTypes.number.isRequired,
     statusId: PropTypes.string.isRequired,
     language: PropTypes.string.isRequired,
+    uri: PropTypes.string.isRequired,
+    url: PropTypes.string,
     intl: PropTypes.object.isRequired,
     versions: ImmutablePropTypes.list.isRequired,
   };
 
   render () {
-    const { index, versions, language, onClose, intl } = this.props;
+    const { index, versions, language, uri, url, onClose, intl } = this.props;
     const currentVersion = versions.get(index);
 
     const content = currentVersion.get('content');
@@ -76,6 +81,10 @@ class CompareHistoryModal extends PureComponent {
                   <EmojiHTML className='translate' htmlString={spoilerContent} lang={language} />
                   <hr />
                 </>
+              )}
+
+              {!!currentVersion.get('event') && (
+                <StatusEvent event={currentVersion.get('event').toJS()} uri={uri} url={url} />
               )}
 
               <EmojiHTML

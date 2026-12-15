@@ -36,6 +36,7 @@ class StatusReachFinder
         quotes_account_ids,
         favourites_account_ids,
         replies_account_ids,
+        participants_account_ids,
       ].tap do |arr|
         arr.flatten!
         arr.compact!
@@ -73,6 +74,14 @@ class StatusReachFinder
   # Beware: Favourites can be created without the author having had access to the status
   def favourites_account_ids
     @status.favourites.pluck(:account_id) if distributable? || unsafe?
+  end
+
+  # People going to an event hear about its changes, including its removal
+  def participants_account_ids
+    return unless distributable? || unsafe?
+
+    participant_ids = @status.with_event? ? @status.event.participations.pluck(:account_id) : []
+    participant_ids + Array(@options[:former_participant_ids])
   end
 
   # Beware: Replies can be created without the author having had access to the status

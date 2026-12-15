@@ -12,6 +12,7 @@ class UpdateStatusService < BaseService
   # @option options [Array<Integer>] :media_ids
   # @option options [Array<Hash>] :media_attributes
   # @option options [Hash] :poll
+  # @option options [Hash] :event
   # @option options [String] :text
   # @option options [String] :spoiler_text
   # @option options [Boolean] :sensitive
@@ -22,11 +23,13 @@ class UpdateStatusService < BaseService
     @account_id                = account_id
     @media_attachments_changed = false
     @poll_changed              = false
+    @event_changed             = false
 
     Status.transaction do
       create_previous_edit!
       update_media_attachments! if @options.key?(:media_ids)
       update_poll! if @options.key?(:poll)
+      update_event! if @options.key?(:event) && Mastodon::Feature.outgoing_events_enabled?
       update_immediate_attributes!
       create_edit!
     end
@@ -110,10 +113,19 @@ class UpdateStatusService < BaseService
     @poll_changed = true if @previous_expires_at != @status.preloadable_poll&.expires_at
   end
 
+  def update_event!
+    attributes = @options[:event].presence&.slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :state)
+
+    # Removing the event also removes its RSVPs, but those people should still hear about it
+    @former_participant_ids = @status.event.participations.pluck(:account_id) if attributes.nil? && @status.event.present?
+
+    @event_changed = @status.apply_event!(attributes)
+  end
+
   def update_immediate_attributes!
     if @options.key?(:text)
       @status.text = @options[:text].presence || ''
-      @status.text = @options.delete(:spoiler_text) || '' if @status.text.blank? && @status.quote.blank?
+      @status.text = @options.delete(:spoiler_text) || '' if @status.text.blank? && @status.quote.blank? && @status.event.blank?
     end
     @status.spoiler_text = @options[:spoiler_text] || '' if @options.key?(:spoiler_text)
     @status.sensitive    = @options[:sensitive] || @options[:spoiler_text].present? if @options.key?(:sensitive) || @options.key?(:spoiler_text)
@@ -142,7 +154,7 @@ class UpdateStatusService < BaseService
 
   def broadcast_updates!
     DistributionWorker.perform_async(@status.id, { 'update' => true })
-    ActivityPub::StatusUpdateDistributionWorker.perform_async(@status.id)
+    ActivityPub::StatusUpdateDistributionWorker.perform_async(@status.id, { 'former_participant_ids' => @former_participant_ids }.compact)
   end
 
   def queue_poll_notifications!
@@ -172,6 +184,6 @@ class UpdateStatusService < BaseService
   end
 
   def significant_changes?
-    @status.changed? || @poll_changed || @media_attachments_changed
+    @status.changed? || @poll_changed || @media_attachments_changed || @event_changed
   end
 end

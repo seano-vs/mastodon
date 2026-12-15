@@ -9,6 +9,8 @@ class ActivityPub::Activity::Undo < ActivityPub::Activity
       undo_accept
     when 'Follow'
       undo_follow
+    when 'Join'
+      undo_join
     when 'Like'
       undo_like
     when 'Block'
@@ -25,7 +27,7 @@ class ActivityPub::Activity::Undo < ActivityPub::Activity
     # global index, we have to guess what object it is.
     return if object_uri.nil?
 
-    try_undo_announce || try_undo_accept || try_undo_follow || try_undo_like || try_undo_block || delete_later!(object_uri)
+    try_undo_announce || try_undo_accept || try_undo_follow || try_undo_like || try_undo_join || try_undo_block || delete_later!(object_uri)
   end
 
   def try_undo_announce
@@ -57,6 +59,12 @@ class ActivityPub::Activity::Undo < ActivityPub::Activity
   def try_undo_like
     # There is an index on accounts, but an account may have *many* favs, so this may be too costly
     false
+  end
+
+  def try_undo_join
+    participation = EventParticipation.find_by(uri: object_uri, account: @account)
+    participation&.destroy
+    participation.present?
   end
 
   def try_undo_block
@@ -111,6 +119,10 @@ class ActivityPub::Activity::Undo < ActivityPub::Activity
     else
       delete_later!(object_uri)
     end
+  end
+
+  def undo_join
+    try_undo_join || ActivityPub::Activity::Leave.new({ 'object' => target_uri }, @account).perform || delete_later!(object_uri)
   end
 
   def undo_block

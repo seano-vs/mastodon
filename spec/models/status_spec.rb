@@ -518,6 +518,28 @@ RSpec.describe Status do
 
       it { is_expected.to_not allow_value('').for(:uri) }
     end
+
+    context 'with both a poll and an event' do
+      subject { Fabricate.build(:status).tap { |status| status.assign_attributes(poll: Fabricate.build(:poll, status:), event: Fabricate.build(:event, status:)) } }
+
+      it { is_expected.to_not be_valid }
+    end
+  end
+
+  describe '#apply_event!' do
+    let(:status) { Fabricate(:status) }
+    let(:attributes) { { name: 'Central Park cleanup', starts_at: 3.days.from_now.change(usec: 0) } }
+
+    it 'adds, changes and removes the event, saying whether anything changed', :aggregate_failures do
+      expect(status.apply_event!(attributes)).to be true
+      expect(status.apply_event!(attributes)).to be false
+      expect(status.apply_event!(attributes.merge(name: 'Rockaway Beach cleanup'))).to be true
+      expect(status.event.name).to eq 'Rockaway Beach cleanup'
+
+      expect(status.apply_event!(nil)).to be true
+      expect(status.event).to be_nil
+      expect(status.apply_event!(nil)).to be false
+    end
   end
 
   describe 'Callbacks' do

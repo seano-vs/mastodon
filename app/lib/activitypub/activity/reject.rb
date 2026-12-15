@@ -7,6 +7,7 @@ class ActivityPub::Activity::Reject < ActivityPub::Activity
     return UnfollowService.new.call(follow_from_object.account, @account) unless follow_from_object.nil?
     return reject_quote!(quote_request_from_object) unless quote_request_from_object.nil?
     return reject_feature_request! unless feature_request_from_object.nil?
+    return join_from_object.destroy! unless join_from_object.nil?
 
     case @object['type']
     when 'Follow'
@@ -25,6 +26,12 @@ class ActivityPub::Activity::Reject < ActivityPub::Activity
     follow_request&.reject!
 
     UnfollowService.new.call(target_account, @account) if target_account.following?(@account)
+  end
+
+  def join_from_object
+    return @join_from_object if defined?(@join_from_object)
+
+    @join_from_object = EventParticipation.local.to_events_by(@account).find_by(uri: object_uri)
   end
 
   def reject_follow_for_relay

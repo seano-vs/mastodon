@@ -46,6 +46,7 @@ class ActivityPub::Parser::StatusParser
   end
 
   def processed_text
+    return text.presence || spoiler_text || '' if event_description_summary?
     return text || '' unless converted_object_type?
 
     [
@@ -64,7 +65,7 @@ class ActivityPub::Parser::StatusParser
   end
 
   def processed_spoiler_text
-    return '' if converted_object_type?
+    return '' if converted_object_type? || event_description_summary?
 
     spoiler_text || ''
   end
@@ -162,8 +163,42 @@ class ActivityPub::Parser::StatusParser
     as_array(@object['quoteAuthorization']).first
   end
 
+  # Events we can make sense of are kept as-is, others are converted to a link
   def converted_object_type?
-    equals_or_includes_any?(@object['type'], ActivityPub::Activity::CONVERTED_TYPES)
+    equals_or_includes_any?(@object['type'], ActivityPub::Activity::CONVERTED_TYPES) && !event?
+  end
+
+  # FEP-8a8e marks an event's banner with `isBannerImage`, which goes first.
+  # Without one, `image` is treated as the banner when it is not attached
+  # already, as some software only puts it there
+  def attachments
+    attachments = as_array(@object['attachment'])
+    return attachments unless event?
+
+    marked, others = attachments.partition { |attachment| attachment.is_a?(Hash) && attachment['isBannerImage'] == true }
+    return [*marked, *others] if marked.any?
+
+    banner = event_parser.banner
+    return attachments if banner.nil? || attachments.any? { |attachment| attachment.is_a?(Hash) && url_to_href(attachment['url']) == banner['url'] }
+
+    [banner, *attachments]
+  end
+
+  def event?
+    return @event if defined?(@event)
+
+    @event = event_parser.valid?
+  end
+
+  def event_attributes
+    event_parser.attributes if event?
+  end
+
+  # Event software uses `summary` for a short description rather than a
+  # content warning. Mobilizon's only repeats the date and place, so it is
+  # only shown when there is no `content`
+  def event_description_summary?
+    event? && !sensitive
   end
 
   def audience_to
@@ -175,6 +210,10 @@ class ActivityPub::Parser::StatusParser
   end
 
   private
+
+  def event_parser
+    @event_parser ||= ActivityPub::Parser::EventParser.new(@object)
+  end
 
   def quote_subpolicy(subpolicy)
     flags = 0

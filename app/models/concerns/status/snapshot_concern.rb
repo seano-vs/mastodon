@@ -23,6 +23,7 @@ module Status::SnapshotConcern
       ordered_media_attachment_ids: ordered_media_attachment_ids&.dup || media_attachments.pluck(:id),
       media_descriptions: ordered_media_attachments.map(&:description),
       poll_options: preloadable_poll&.options&.dup,
+      event: event&.snapshot,
       account_id: account_id || self.account_id,
       created_at: at_time || edited_at,
       quote_id: quote&.id,

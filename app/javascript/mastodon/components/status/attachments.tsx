@@ -24,16 +24,18 @@ import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 import { compareUrls } from '@/mastodon/utils/compare_urls';
 
 import { Button, IconButton } from '../button';
+import { Conceal } from '../conceal';
 
 import classes from './attachments.module.scss';
 import { useStatusContext } from './hooks';
 import { LinkCard } from './link';
 import { PictureInPicturePlaceholder } from './picture_in_picture_placeholder';
-import mainClasses from './styles.module.scss';
 
 export const StatusAttachments: React.FC<{
   statusId: string;
-}> = ({ statusId }) => {
+  // Images span the whole width, uncropped
+  fullWidth?: boolean;
+}> = ({ statusId, fullWidth }) => {
   const status = useExpandedStatus(statusId);
 
   if (!status) {
@@ -53,6 +55,7 @@ export const StatusAttachments: React.FC<{
           attachment={attachment}
           restAttachments={status.media_attachments.slice(1)}
           defaultPosterUrl={status.account.avatar_static}
+          fullWidth={fullWidth}
         />
       </div>
     );
@@ -110,6 +113,7 @@ const MediaAttachments: React.FC<{
   attachment: MediaAttachmentShape;
   restAttachments: MediaAttachmentShape[];
   defaultPosterUrl: string;
+  fullWidth?: boolean;
 }> = ({
   statusId,
   accountId,
@@ -118,6 +122,7 @@ const MediaAttachments: React.FC<{
   attachment,
   defaultPosterUrl,
   restAttachments,
+  fullWidth,
 }) => {
   const description =
     attachment.translation?.description ?? attachment.description;
@@ -278,7 +283,8 @@ const MediaAttachments: React.FC<{
     <MediaAttachmentWrapper
       {...wrapperProps}
       type='gallery'
-      aspectRatioForce={restAttachments.length === 0}
+      aspectRatioForce={!fullWidth && restAttachments.length === 0}
+      fullWidth={fullWidth}
     >
       <MediaGallery
         media={immutableAttachments}
@@ -299,6 +305,7 @@ interface MediaAttachmentWrapperProps {
   children: React.ReactNode;
   aspectRatio: string;
   aspectRatioForce?: boolean;
+  fullWidth?: boolean;
   mediaFilters: string[];
   wrapperRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -311,70 +318,72 @@ const MediaAttachmentWrapper: React.FC<MediaAttachmentWrapperProps> = ({
   children,
   aspectRatio,
   aspectRatioForce,
+  fullWidth,
   mediaFilters,
   wrapperRef,
 }) => {
+  const controls =
+    !visible && !statusHidden ? (
+      <div
+        className={classes.gallerySpoilerBox}
+        data-interactive-post-content='true'
+      >
+        {mediaFilters.length > 0 && (
+          <FormattedMessage
+            id='filter_warning.matches_filter'
+            defaultMessage='Matches filter “<span>{title}</span>”'
+            tagName='p'
+            values={{
+              title: mediaFilters.join(', '),
+              span: (chunks) => <span>{chunks}</span>,
+            }}
+          />
+        )}
+        <Button color='media' size='sm' onClick={onToggle}>
+          <FormattedMessage
+            id='content_warning.media.show_short'
+            defaultMessage='Show media'
+          />
+        </Button>
+      </div>
+    ) : null;
+
   return (
-    <div
-      ref={wrapperRef}
-      data-color-scheme='dark'
+    <Conceal
+      active={!visible}
+      activeClassName={classNames(
+        classes.galleryHideActions,
+        mediaFilters.length > 0 && classes.galleryFilterBlur,
+      )}
+      blurBackground
       className={classNames(
         classes.galleryWrapper,
         aspectRatioForce && classes.galleryWrapperAspectForce,
+        fullWidth && classes.galleryWrapperFullWidth,
       )}
+      controls={controls}
+      data-color-scheme='dark'
+      ref={wrapperRef}
       style={{ ['--aspect-ratio']: aspectRatio } as React.CSSProperties}
     >
-      {!visible && !statusHidden && (
-        <div
-          className={classes.gallerySpoilerBox}
-          data-interactive-post-content='true'
-        >
-          {mediaFilters.length > 0 && (
-            <FormattedMessage
-              id='filter_warning.matches_filter'
-              defaultMessage='Matches filter “<span>{title}</span>”'
-              tagName='p'
-              values={{
-                title: mediaFilters.join(', '),
-                span: (chunks) => <span>{chunks}</span>,
-              }}
-            />
-          )}
-          <Button color='media' size='sm' onClick={onToggle}>
-            <FormattedMessage
-              id='content_warning.media.show_short'
-              defaultMessage='Show media'
-            />
-          </Button>
-        </div>
-      )}
-      <div
-        className={classNames(
-          mainClasses.contentWarningBlur,
-          !visible && mainClasses.contentWarningBlurActive,
-          !visible && classes.galleryHideActions,
-          mediaFilters.length > 0 && classes.galleryFilterBlur,
-        )}
+      <Suspense
+        fallback={<div className={`media-${type}`} style={{ aspectRatio }} />}
       >
-        <Suspense
-          fallback={<div className={`media-${type}`} style={{ aspectRatio }} />}
-        >
-          {children}
-        </Suspense>
+        {children}
+      </Suspense>
 
-        {visible && !statusHidden && (
-          <IconButton
-            icon={EyeSlashIcon}
-            className={classes.gallerySpoilerButton}
-            color='media'
-            size='xs'
-            expandHitArea={3}
-            onClick={onToggle}
-          >
-            <FormattedMessage id='media_gallery.hide' defaultMessage='Hide' />
-          </IconButton>
-        )}
-      </div>
-    </div>
+      {visible && !statusHidden && (
+        <IconButton
+          icon={EyeSlashIcon}
+          className={classes.gallerySpoilerButton}
+          color='media'
+          size='xs'
+          expandHitArea={3}
+          onClick={onToggle}
+        >
+          <FormattedMessage id='media_gallery.hide' defaultMessage='Hide' />
+        </IconButton>
+      )}
+    </Conceal>
   );
 };

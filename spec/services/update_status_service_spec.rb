@@ -168,6 +168,77 @@ RSpec.describe UpdateStatusService do
     end
   end
 
+  context 'with events', feature: :outgoing_events do
+    let(:account) { Fabricate(:account) }
+    let(:event_params) { { name: 'Central Park cleanup', starts_at: 3.days.from_now.change(usec: 0).iso8601, time_zone: 'America/New_York', location: 'Central Park' } }
+
+    context 'when only the event changes' do
+      # With a language, so that setting one does not count as a change
+      let!(:status) { Fabricate(:status, text: 'Foo', language: 'en', account: account) }
+
+      let(:participant) { Fabricate(:account, domain: 'example.com', inbox_url: 'https://example.com/inbox', protocol: :activitypub) }
+
+      before do
+        event = Fabricate(:event, status: status, name: 'Old name')
+        event.participations.create!(account: participant, uri: 'https://example.com/joins/1')
+      end
+
+      it 'records the edit and sends it to people going' do
+        expect { subject.call(status, status.account_id, text: 'Foo', event: event_params) }
+          .to change { status.event.reload.name }.to('Central Park cleanup')
+
+        expect(status.reload).to be_edited
+        expect(status.edits.ordered.map { |edit| edit.event.name }).to eq ['Old name', 'Central Park cleanup']
+
+        ActivityPub::StatusUpdateDistributionWorker.new.perform(status.id)
+        expect(ActivityPub::DeliveryWorker).to have_enqueued_sidekiq_job(match_json_values(type: 'Update'), status.account_id, participant.inbox_url, anything)
+      end
+    end
+
+    context 'when the event is removed' do
+      let!(:status) { Fabricate(:status, text: 'Foo', language: 'en', account: account) }
+      let(:participant) { Fabricate(:account, domain: 'example.com', inbox_url: 'https://example.com/inbox', protocol: :activitypub) }
+
+      before { Fabricate(:event, status: status).participations.create!(account: participant, uri: 'https://example.com/joins/1') }
+
+      it 'still tells the people who were going' do
+        subject.call(status, status.account_id, text: 'Foo', event: nil)
+
+        expect(status.reload.event).to be_nil
+        expect(ActivityPub::StatusUpdateDistributionWorker).to have_enqueued_sidekiq_job(status.id, { 'former_participant_ids' => [participant.id] })
+
+        ActivityPub::StatusUpdateDistributionWorker.new.perform(status.id, { 'former_participant_ids' => [participant.id] })
+        expect(ActivityPub::DeliveryWorker).to have_enqueued_sidekiq_job(anything, status.account_id, participant.inbox_url, anything)
+      end
+    end
+
+    context 'when a poll is swapped for an event' do
+      let!(:status) { Fabricate(:status, text: 'Foo', account: account, poll_attributes: { options: %w(Foo Bar), account: account, multiple: false, hide_totals: false, expires_at: 7.days.from_now }) }
+
+      it 'removes the poll and adds the event' do
+        subject.call(status, status.account_id, text: 'Foo', poll: nil, event: event_params)
+
+        status.reload
+        expect(status.preloadable_poll).to be_nil
+        expect(status.event).to have_attributes(name: 'Central Park cleanup')
+      end
+    end
+
+    context 'when an event is swapped for a poll' do
+      let!(:status) { Fabricate(:status, text: 'Foo', account: account) }
+
+      before { Fabricate(:event, status: status) }
+
+      it 'removes the event and adds the poll' do
+        subject.call(status.reload, status.account_id, text: 'Foo', event: nil, poll: { options: %w(Foo Bar), expires_in: 1.day.to_i })
+
+        status.reload
+        expect(status.event).to be_nil
+        expect(status.preloadable_poll).to have_attributes(options: %w(Foo Bar))
+      end
+    end
+  end
+
   context 'when mentions in text change' do
     let!(:account) { Fabricate(:account) }
     let!(:alice) { Fabricate(:account, username: 'alice') }

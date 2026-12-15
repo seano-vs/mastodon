@@ -1,0 +1,162 @@
+{
+  "attributedTo": "https://mobilizon.example/@nycparks",
+  "timezone": "America/New_York",
+  "draft": false,
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "pt": "https://joinpeertube.org/ns#",
+      "posts": {
+        "@id": "mz:posts",
+        "@type": "@id"
+      },
+      "timezone": {
+        "@id": "mz:timezone",
+        "@type": "sc:Text"
+      },
+      "manuallyApprovesFollowers": "as:manuallyApprovesFollowers",
+      "category": "sc:category",
+      "PostalAddress": "sc:PostalAddress",
+      "joinModeType": {
+        "@id": "mz:joinModeType",
+        "@type": "rdfs:Class"
+      },
+      "toot": "http://joinmastodon.org/ns#",
+      "mz": "https://mobilizon.org/ns#",
+      "location": {
+        "@id": "sc:location",
+        "@type": "sc:Place"
+      },
+      "isOnline": {
+        "@id": "mz:isOnline",
+        "@type": "sc:Boolean"
+      },
+      "remainingAttendeeCapacity": "sc:remainingAttendeeCapacity",
+      "uuid": "sc:identifier",
+      "memberCount": {
+        "@id": "mz:memberCount",
+        "@type": "sc:Integer"
+      },
+      "maximumAttendeeCapacity": "sc:maximumAttendeeCapacity",
+      "addressRegion": "sc:addressRegion",
+      "participantCount": {
+        "@id": "mz:participantCount",
+        "@type": "sc:Integer"
+      },
+      "value": "sc:value",
+      "streetAddress": "sc:streetAddress",
+      "propertyID": "sc:propertyID",
+      "ical": "http://www.w3.org/2002/12/cal/ical#",
+      "joinMode": {
+        "@id": "mz:joinMode",
+        "@type": "mz:joinModeType"
+      },
+      "status": {
+        "@id": "ical:status",
+        "@type": "ical:status"
+      },
+      "PropertyValue": "sc:PropertyValue",
+      "resources": {
+        "@id": "mz:resources",
+        "@type": "@id"
+      },
+      "events": {
+        "@id": "mz:events",
+        "@type": "@id"
+      },
+      "discoverable": "toot:discoverable",
+      "inLanguage": "sc:inLanguage",
+      "externalParticipationUrl": {
+        "@id": "mz:externalParticipationUrl",
+        "@type": "sc:URL"
+      },
+      "addressLocality": "sc:addressLocality",
+      "anonymousParticipationEnabled": {
+        "@id": "mz:anonymousParticipationEnabled",
+        "@type": "sc:Boolean"
+      },
+      "sc": "http://schema.org#",
+      "addressCountry": "sc:addressCountry",
+      "postalCode": "sc:postalCode",
+      "address": {
+        "@id": "sc:address",
+        "@type": "sc:PostalAddress"
+      },
+      "members": {
+        "@id": "mz:members",
+        "@type": "@id"
+      },
+      "commentsEnabled": {
+        "@id": "pt:commentsEnabled",
+        "@type": "sc:Boolean"
+      },
+      "participationMessage": {
+        "@id": "mz:participationMessage",
+        "@type": "sc:Text"
+      },
+      "repliesModerationOption": {
+        "@id": "mz:repliesModerationOption",
+        "@type": "mz:repliesModerationOptionType"
+      },
+      "openness": {
+        "@id": "mz:openness",
+        "@type": "@id"
+      },
+      "Hashtag": "as:Hashtag",
+      "discussions": {
+        "@id": "mz:discussions",
+        "@type": "@id"
+      },
+      "@language": "und",
+      "repliesModerationOptionType": {
+        "@id": "mz:repliesModerationOptionType",
+        "@type": "rdfs:Class"
+      }
+    }
+  ],
+  "category": "MEETING",
+  "type": "Event",
+  "isOnline": true,
+  "remainingAttendeeCapacity": null,
+  "uuid": "7ff107d2-8ec8-4f13-834c-12138e87b7ab",
+  "maximumAttendeeCapacity": 0,
+  "participantCount": 0,
+  "startTime": "2026-12-23T19:30:00-05:00",
+  "content": "<p>Our monthly call to plan cleanups across the five boroughs.</p>",
+  "actor": "https://mobilizon.example/@nycparks",
+  "joinMode": "free",
+  "status": "CONFIRMED",
+  "summary": "December 23, 2026, 7:30:00 PM EST - GMT-05:00",
+  "to": ["https://www.w3.org/ns/activitystreams#Public"],
+  "name": "NYC parks volunteers monthly call",
+  "id": "https://mobilizon.example/events/7ff107d2-8ec8-4f13-834c-12138e87b7ab",
+  "contacts": [],
+  "attachment": [
+    {
+      "mediaType": "image/jpeg",
+      "name": "Banner",
+      "type": "Document",
+      "url": "https://mobilizon.example/media/banner.jpg?name=prospect-park.jpg"
+    },
+    {
+      "href": "https://meet.example.com/nyc-parks-volunteers",
+      "mediaType": "text/html",
+      "name": "Website",
+      "type": "Link"
+    }
+  ],
+  "inLanguage": "en",
+  "externalParticipationUrl": null,
+  "published": "2026-12-11T19:35:04Z",
+  "url": "https://mobilizon.example/events/7ff107d2-8ec8-4f13-834c-12138e87b7ab",
+  "anonymousParticipationEnabled": true,
+  "endTime": "2026-12-23T20:30:00-05:00",
+  "updated": "2026-12-13T01:17:30Z",
+  "ical:status": "CONFIRMED",
+  "commentsEnabled": true,
+  "cc": ["https://mobilizon.example/@nycparks/followers"],
+  "tag": [],
+  "repliesModerationOption": "allow_all",
+  "mediaType": "text/html"
+}

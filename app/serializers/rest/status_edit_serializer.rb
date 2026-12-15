@@ -13,6 +13,7 @@ class REST::StatusEditSerializer < ActiveModel::Serializer
   has_one :quote, serializer: REST::QuoteSerializer, if: -> { object.quote_id.present? }
 
   attribute :poll, if: -> { object.poll_options.present? }
+  attribute :event, if: -> { object.with_event? }
 
   def content
     status_content_format(object)
@@ -20,6 +21,10 @@ class REST::StatusEditSerializer < ActiveModel::Serializer
 
   def poll
     { options: object.poll_options.map { |title| { title: title } } }
+  end
+
+  def event
+    object[:event]
   end
 
   def quote

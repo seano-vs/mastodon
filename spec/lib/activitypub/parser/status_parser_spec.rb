@@ -178,4 +178,38 @@ RSpec.describe ActivityPub::Parser::StatusParser do
       end
     end
   end
+
+  describe '#attachments' do
+    let(:object_json) do
+      {
+        id: [ActivityPub::TagManager.instance.uri_for(sender), 'event1'].join('/'),
+        type: 'Event',
+        name: 'Central Park cleanup',
+        startTime: '2026-12-31T23:00:00Z',
+        image: { type: 'Image', url: 'https://example.com/flyer.jpg' },
+        attachment: attachments,
+      }
+    end
+
+    context 'with an event whose banner is marked' do
+      let(:attachments) do
+        [
+          { type: 'Image', url: 'https://example.com/photo.jpg' },
+          { type: 'Image', url: 'https://example.com/banner.jpg', isBannerImage: true },
+        ]
+      end
+
+      it 'puts the banner first, leaving out the flyer' do
+        expect(subject.attachments.pluck('url')).to eq %w(https://example.com/banner.jpg https://example.com/photo.jpg)
+      end
+    end
+
+    context 'with an event without a marked banner' do
+      let(:attachments) { [{ type: 'Image', url: 'https://example.com/photo.jpg' }] }
+
+      it 'puts its image first' do
+        expect(subject.attachments.pluck('url')).to eq %w(https://example.com/flyer.jpg https://example.com/photo.jpg)
+      end
+    end
+  end
 end

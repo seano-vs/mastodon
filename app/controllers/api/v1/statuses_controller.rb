@@ -12,6 +12,7 @@ class Api::V1::StatusesController < Api::BaseController
   before_action :set_thread, only:           [:create]
   before_action :set_quoted_status, only:    [:create]
   before_action :check_statuses_limit, only: [:index]
+  before_action :check_event_param, only:    [:create, :update]
 
   override_rate_limit_headers :create, family: :statuses
   override_rate_limit_headers :update, family: :statuses
@@ -42,6 +43,7 @@ class Api::V1::StatusesController < Api::BaseController
       scheduled_at: status_params[:scheduled_at],
       application: doorkeeper_token.application,
       poll: status_params[:poll],
+      event: status_params[:event],
       allowed_mentions: status_params[:allowed_mentions],
       idempotency: request.headers['Idempotency-Key'],
       with_rate_limit: true
@@ -66,6 +68,8 @@ class Api::V1::StatusesController < Api::BaseController
       poll: status_params[:poll],
     }
 
+    # Clients that know nothing of events leave them as they are
+    update_options[:event] = status_params[:event] if params.key?(:event)
     update_options[:quote_approval_policy] = quote_approval_policy if status_params[:quote_approval_policy].present?
 
     UpdateStatusService.new.call(@status, current_account.id, update_options)
@@ -119,6 +123,15 @@ class Api::V1::StatusesController < Api::BaseController
     render json: { error: I18n.t('statuses.errors.quoted_status_not_allowed') }, status: 404
   end
 
+  # Strong parameters would silently turn a malformed event into none, which
+  # would remove the event when editing. Only `null` or `''` removes it
+  def check_event_param
+    event = params[:event]
+    return if event.is_a?(ActionController::Parameters) ? status_params[:event].present? : event.blank?
+
+    raise Mastodon::ValidationError, I18n.t('events.errors.invalid')
+  end
+
   def check_statuses_limit
     raise(Mastodon::ValidationError) if status_ids.size > DEFAULT_STATUSES_LIMIT
   end
@@ -155,6 +168,15 @@ class Api::V1::StatusesController < Api::BaseController
         :hide_totals,
         :expires_in,
         options: [],
+      ],
+      event: [
+        :name,
+        :starts_at,
+        :ends_at,
+        :time_zone,
+        :location,
+        :online,
+        :state,
       ]
     )
   end

@@ -155,6 +155,7 @@ class DeleteAccountService < BaseService
     purge_polls!
     purge_generated_notifications!
     purge_favourites!
+    purge_event_participations!
     purge_bookmarks!
     purge_feeds!
     purge_other_associations!
@@ -204,6 +205,15 @@ class DeleteAccountService < BaseService
       Chewy.strategy.current.update(StatusesIndex, ids) if Chewy.enabled?
       Rails.cache.delete_multi(ids.flat_map { |id| ["v3:statuses/#{id}", "statuses/show:v3:statuses/#{id}"] })
       favourites.delete_all
+    end
+  end
+
+  def purge_event_participations!
+    EventParticipation.where(account: @account).in_batches do |participations|
+      events = Event.where(id: participations.pluck(:event_id))
+      events.update_all('participants_count = GREATEST(0, participants_count - 1)')
+      Rails.cache.delete_multi(events.pluck(:status_id).flat_map { |id| ["v3:statuses/#{id}", "statuses/show:v3:statuses/#{id}"] })
+      participations.delete_all
     end
   end
 

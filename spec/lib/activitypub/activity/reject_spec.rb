@@ -126,6 +126,17 @@ RSpec.describe ActivityPub::Activity::Reject do
       end
     end
 
+    context 'with our Join to an event' do
+      let(:event) { Fabricate(:event, status: Fabricate(:status, account: sender, uri: 'https://example.com/statuses/1')) }
+      let!(:participation) { event.participations.create!(account: Fabricate(:account)) }
+      let(:object_json) { participation.uri }
+
+      it 'withdraws the RSVP' do
+        expect { subject.perform }
+          .to change { event.reload.participants_count }.from(1).to(0)
+      end
+    end
+
     context 'with a QuoteRequest' do
       let(:status) { Fabricate(:status, account: recipient) }
       let(:quoted_status) { Fabricate(:status, account: sender) }

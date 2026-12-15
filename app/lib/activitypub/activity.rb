@@ -37,6 +37,12 @@ class ActivityPub::Activity
         ActivityPub::Activity::Delete
       when 'Follow'
         ActivityPub::Activity::Follow
+      when 'Ignore'
+        ActivityPub::Activity::Ignore
+      when 'Join'
+        ActivityPub::Activity::Join
+      when 'Leave'
+        ActivityPub::Activity::Leave
       when 'Like'
         ActivityPub::Activity::Like
       when 'Block'
