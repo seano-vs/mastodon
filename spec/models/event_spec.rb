@@ -58,6 +58,12 @@ RSpec.describe Event do
       expect(Fabricate.build(:event, starts_at: 2.hours.ago, ends_at: 1.hour.ago)).to_not be_joinable
       expect(Fabricate.build(:event, starts_at: 2.days.ago)).to_not be_joinable
     end
+
+    it 'only sends RSVPs to remote events that take them without approval' do
+      expect(Fabricate.build(:event, status: remote_status, join_mode: 'free')).to be_joinable
+      expect(Fabricate.build(:event, status: remote_status, join_mode: 'restricted')).to_not be_joinable
+      expect(Fabricate.build(:event, status: remote_status, join_mode: nil)).to_not be_joinable
+    end
   end
 
   describe '#end_time' do
@@ -65,12 +71,6 @@ RSpec.describe Event do
       event = Fabricate.build(:event, starts_at: '2026-12-05T15:30:00Z', time_zone: 'America/New_York')
 
       expect(event.end_time.iso8601).to eq '2026-12-05T23:59:59-05:00'
-    end
-
-    it 'only sends RSVPs to remote events that take them without approval' do
-      expect(Fabricate.build(:event, status: remote_status, join_mode: 'free')).to be_joinable
-      expect(Fabricate.build(:event, status: remote_status, join_mode: 'restricted')).to_not be_joinable
-      expect(Fabricate.build(:event, status: remote_status, join_mode: nil)).to_not be_joinable
     end
   end
 
