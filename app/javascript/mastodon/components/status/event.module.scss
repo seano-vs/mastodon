@@ -15,7 +15,11 @@
   --event-fold: 24px;
 
   position: relative;
-  margin-block-start: var(--space-3);
+
+  // Room for the rings, which the post's wrapper would clip, and the same
+  // inset as the post's text
+  margin-block-start: 20px;
+  margin-inline: 2px;
   border: var(--event-stroke) solid var(--event-accent);
   border-radius: var(--radius-3);
 

@@ -260,6 +260,19 @@ export const Status: React.FC<StatusProps> = ({
             id={contentWrapperId}
             inert={isHidden}
           >
+            {/* Above the text, so collapsing a long post only cuts the text */}
+            {status.event && (
+              <StatusEvent
+                event={status.event}
+                uri={status.uri}
+                url={status.url}
+                onToggleRsvp={canRsvp ? handleToggleRsvp : undefined}
+                banner={
+                  mediaInEvent && <StatusAttachments statusId={status.id} />
+                }
+              />
+            )}
+
             <StatusContent
               status={status}
               statusContent={statusContent}
@@ -273,18 +286,6 @@ export const Status: React.FC<StatusProps> = ({
                   statusUrl={status.uri}
                   accountId={status.account.id}
                   lang={status.translation?.language ?? status.language}
-                />
-              )}
-
-              {status.event && (
-                <StatusEvent
-                  event={status.event}
-                  uri={status.uri}
-                  url={status.url}
-                  onToggleRsvp={canRsvp ? handleToggleRsvp : undefined}
-                  banner={
-                    mediaInEvent && <StatusAttachments statusId={status.id} />
-                  }
                 />
               )}
 
