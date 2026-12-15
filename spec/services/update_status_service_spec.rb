@@ -191,7 +191,7 @@ RSpec.describe UpdateStatusService do
         expect(status.edits.ordered.map { |edit| edit.event.name }).to eq ['Old name', 'Central Park cleanup']
 
         ActivityPub::StatusUpdateDistributionWorker.new.perform(status.id)
-        expect(ActivityPub::DeliveryWorker).to have_enqueued_sidekiq_job(match_json_values(type: 'Update'), status.account_id, participant.inbox_url)
+        expect(ActivityPub::DeliveryWorker).to have_enqueued_sidekiq_job(match_json_values(type: 'Update'), status.account_id, participant.inbox_url, anything)
       end
     end
 
@@ -208,7 +208,7 @@ RSpec.describe UpdateStatusService do
         expect(ActivityPub::StatusUpdateDistributionWorker).to have_enqueued_sidekiq_job(status.id, { 'former_participant_ids' => [participant.id] })
 
         ActivityPub::StatusUpdateDistributionWorker.new.perform(status.id, { 'former_participant_ids' => [participant.id] })
-        expect(ActivityPub::DeliveryWorker).to have_enqueued_sidekiq_job(anything, status.account_id, participant.inbox_url)
+        expect(ActivityPub::DeliveryWorker).to have_enqueued_sidekiq_job(anything, status.account_id, participant.inbox_url, anything)
       end
     end
 
