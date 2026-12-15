@@ -5,7 +5,6 @@
 # Table name: events
 #
 #  id                 :bigint(8)        not null, primary key
-#  cancelled          :boolean          default(FALSE), not null
 #  ends_at            :datetime
 #  join_mode          :string
 #  location           :string
@@ -13,6 +12,7 @@
 #  online             :boolean          default(FALSE), not null
 #  participants_count :integer          default(0), not null
 #  starts_at          :datetime         not null
+#  state              :integer          default("scheduled"), not null
 #  time_zone          :string
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null
@@ -26,6 +26,10 @@ class Event < ApplicationRecord
   LOCATION_LENGTH_HARD_LIMIT = 2048
 
   belongs_to :status, inverse_of: :event
+
+  # The statuses of FEP-8a8e, of which our own events are only scheduled or
+  # cancelled. Rescheduled events and events moved online are scheduled
+  enum :state, { scheduled: 0, cancelled: 1, postponed: 2, tentative: 3, unknown: 4 }, validate: true
   has_many :participations, class_name: 'EventParticipation', inverse_of: :event, dependent: nil
 
   normalizes :name, :location, with: ->(value) { value.squish.presence }
@@ -39,6 +43,7 @@ class Event < ApplicationRecord
   validates :location, length: { maximum: LOCATION_LENGTH_HARD_LIMIT }, unless: :local?
   validates :ends_at, comparison: { greater_than: :starts_at }, allow_nil: true, if: :starts_at
   validates :location, url: true, if: -> { online? && location.present? }
+  validates :state, inclusion: { in: %w(scheduled cancelled) }, if: :local?
   validate :validate_years
 
   after_commit :reset_parent_cache
@@ -61,7 +66,7 @@ class Event < ApplicationRecord
   end
 
   def snapshot
-    slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled)
+    slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :state)
   end
 
   def reset_parent_cache

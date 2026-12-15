@@ -5,8 +5,19 @@
 class ActivityPub::Parser::EventParser
   include JsonLdHelper
 
-  # `eventStatus` is used by FEP-8a8e, `status` by Mobilizon
-  CANCELLED_STATUSES = %w(EventCancelled CANCELLED).freeze
+  # `eventStatus` is used by FEP-8a8e, `status` by Mobilizon, with values
+  # from iCalendar. Unrecognized ones must not look scheduled
+  STATES = {
+    'EventScheduled' => :scheduled,
+    'EventRescheduled' => :scheduled,
+    'EventMovedOnline' => :scheduled,
+    'CONFIRMED' => :scheduled,
+    'EventCancelled' => :cancelled,
+    'CANCELLED' => :cancelled,
+    'EventPostponed' => :postponed,
+    'EventTentative' => :tentative,
+    'TENTATIVE' => :tentative,
+  }.freeze
 
   def initialize(json)
     @json = json
@@ -23,7 +34,7 @@ class ActivityPub::Parser::EventParser
   end
 
   def attributes
-    { name:, starts_at:, ends_at:, time_zone:, location:, online: online?, cancelled: cancelled?, join_mode: }
+    { name:, starts_at:, ends_at:, time_zone:, location:, online: online?, state:, join_mode: }
   end
 
   def join_mode
@@ -36,8 +47,9 @@ class ActivityPub::Parser::EventParser
     name[0, Event::NAME_LENGTH_HARD_LIMIT] if name.is_a?(String)
   end
 
+  # Postponed events may only have the start time they had before
   def starts_at
-    parse_time(@json['startTime'])
+    parse_time(@json['startTime'] || @json['previousStartTime'])
   end
 
   # An end time is only kept when it is meant to be displayed, as FEP-8a8e
@@ -72,10 +84,11 @@ class ActivityPub::Parser::EventParser
     end
   end
 
-  def cancelled?
-    @json.values_at('eventStatus', 'status', 'ical:status').any? do |value|
-      value.is_a?(String) && CANCELLED_STATUSES.include?(value.split(%r{[/#]}).last)
-    end
+  def state
+    value = @json.values_at('eventStatus', 'status', 'ical:status').find { |item| item.is_a?(String) }
+    return :scheduled if value.nil?
+
+    STATES.fetch(value.split(%r{[/#]}).last, :unknown)
   end
 
   # FEP-8a8e puts the event's banner or flyer in `image`, which is returned

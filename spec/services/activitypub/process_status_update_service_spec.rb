@@ -568,7 +568,7 @@ RSpec.describe ActivityPub::ProcessStatusUpdateService do
 
         it 'marks the event as cancelled without removing the status' do
           expect { subject.call(status, json, json) }
-            .to change { status.event.reload.cancelled }.to(true)
+            .to change { status.event.reload.state }.to('cancelled')
 
           expect(status.reload).to_not be_discarded
         end

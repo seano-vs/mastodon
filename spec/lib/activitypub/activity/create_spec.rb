@@ -1052,7 +1052,7 @@ RSpec.describe ActivityPub::Activity::Create do
           expect { subject.perform }.to change(sender.statuses, :count).by(1)
 
           status = sender.statuses.first
-          expect(status.event).to have_attributes(name: 'Summer concert', cancelled: true, online: false)
+          expect(status.event).to have_attributes(name: 'Summer concert', state: 'cancelled', online: false)
           expect(status.media_attachments.map(&:remote_url)).to eq ['https://lauti.example/api/v1/media/concert.jpg']
           expect(status.media_attachments.first.description).to eq 'A crowd at the bandshell'
         end

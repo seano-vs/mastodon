@@ -34,7 +34,7 @@ RSpec.describe ActivityPub::Parser::EventParser do
       time_zone: 'America/New_York',
       location: 'Central Park, 830 5th Ave, New York, NY, US',
       online: false,
-      cancelled: false,
+      state: :scheduled,
       join_mode: nil
     )
   end
@@ -124,24 +124,38 @@ RSpec.describe ActivityPub::Parser::EventParser do
     end
   end
 
-  %w(EventCancelled https://w3id.org/fep/8a8e/EventCancelled).each do |value|
+  {
+    'https://w3id.org/fep/8a8e/EventCancelled' => :cancelled,
+    'EventCancelled' => :cancelled,
+    'EventScheduled' => :scheduled,
+    'EventRescheduled' => :scheduled,
+    'EventMovedOnline' => :scheduled,
+    'EventTentative' => :tentative,
+    'EventPostponed' => :postponed,
+    'EventSomethingNew' => :unknown,
+  }.each do |value, state|
     context "with an `eventStatus` of #{value}" do
       let(:json) { super().merge('eventStatus' => value) }
 
-      it { is_expected.to be_cancelled }
+      it { expect(subject.state).to eq state }
     end
   end
 
-  context 'with a Mobilizon `status` of CANCELLED' do
-    let(:json) { super().merge('status' => 'CANCELLED', 'ical:status' => 'CANCELLED') }
+  { 'CANCELLED' => :cancelled, 'CONFIRMED' => :scheduled, 'TENTATIVE' => :tentative }.each do |value, state|
+    context "with a Mobilizon `status` of #{value}" do
+      let(:json) { super().merge('status' => value, 'ical:status' => value) }
 
-    it { is_expected.to be_cancelled }
+      it { expect(subject.state).to eq state }
+    end
   end
 
-  context 'with a scheduled status' do
-    let(:json) { super().merge('eventStatus' => 'EventScheduled', 'status' => 'CONFIRMED') }
+  context 'with a postponed event that only has its previous start time' do
+    let(:json) { super().except('startTime').merge('eventStatus' => 'EventPostponed', 'previousStartTime' => '2026-12-31T23:00:00Z') }
 
-    it { is_expected.to_not be_cancelled }
+    it 'shows it at that time' do
+      expect(subject).to be_valid
+      expect(subject.attributes).to include(starts_at: '2026-12-31T23:00:00Z'.to_datetime, state: :postponed)
+    end
   end
 
   context 'with an image' do
@@ -174,7 +188,7 @@ RSpec.describe ActivityPub::Parser::EventParser do
           time_zone: 'America/New_York',
           location: 'Bethesda Terrace, Terrace Dr, New York, NY, United States',
           online: false,
-          cancelled: false,
+          state: :scheduled,
           join_mode: 'free'
         )
       end
@@ -205,7 +219,7 @@ RSpec.describe ActivityPub::Parser::EventParser do
           time_zone: 'America/New_York',
           location: 'Prospect Park Bandshell, 95 Prospect Park West, Brooklyn, NY',
           online: false,
-          cancelled: true,
+          state: :cancelled,
           join_mode: 'none'
         )
         expect(subject.banner).to include('url' => 'https://lauti.example/api/v1/media/concert.jpg')

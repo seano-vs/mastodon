@@ -10,7 +10,7 @@ describe('eventToICalendar', () => {
     time_zone: 'America/New_York',
     location: 'Central Park',
     online: false,
-    cancelled: false,
+    state: 'scheduled',
     participants_count: null,
     joinable: true,
   };

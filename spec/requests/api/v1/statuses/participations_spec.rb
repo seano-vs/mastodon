@@ -56,7 +56,7 @@ RSpec.describe 'Participations', feature: :outgoing_events do
     end
 
     context 'when the event is cancelled' do
-      let(:event) { Fabricate(:event, cancelled: true) }
+      let(:event) { Fabricate(:event, state: :cancelled) }
 
       it 'refuses the RSVP' do
         subject

@@ -78,7 +78,7 @@ describe('compose reducer with events', () => {
           time_zone: 'America/New_York',
           location: null,
           online: false,
-          cancelled: false,
+          state: 'scheduled',
         },
       }),
       text: '',

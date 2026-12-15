@@ -433,13 +433,28 @@ const screenReaderMessages = defineMessages({
     defaultMessage: 'Contains quote',
   },
   boosted: { id: 'status.reblogged_by', defaultMessage: '{name} boosted' },
-  contains_event: {
+});
+
+const eventScreenReaderMessages = defineMessages({
+  scheduled: {
     id: 'status.contains_event',
     defaultMessage: 'Event: {name}, {date}',
   },
-  contains_cancelled_event: {
+  cancelled: {
     id: 'status.contains_cancelled_event',
     defaultMessage: 'Cancelled event: {name}, {date}',
+  },
+  postponed: {
+    id: 'status.contains_postponed_event',
+    defaultMessage: 'Postponed event: {name}, {date}',
+  },
+  tentative: {
+    id: 'status.contains_tentative_event',
+    defaultMessage: 'Tentative event: {name}, {date}',
+  },
+  unknown: {
+    id: 'status.contains_event_with_unknown_state',
+    defaultMessage: 'Event with unknown status: {name}, {date}',
   },
 });
 
@@ -483,18 +498,13 @@ export function useTextForScreenReader({
         : displayName,
       contentText,
       status.event && !status.hidden
-        ? intl.formatMessage(
-            status.event.cancelled
-              ? screenReaderMessages.contains_cancelled_event
-              : screenReaderMessages.contains_event,
-            {
-              name: status.event.name,
-              date: intl.formatDate(status.event.starts_at, {
-                ...eventDateFormat,
-                timeZone: knownTimeZone(status.event.time_zone),
-              }),
-            },
-          )
+        ? intl.formatMessage(eventScreenReaderMessages[status.event.state], {
+            name: status.event.name,
+            date: intl.formatDate(status.event.starts_at, {
+              ...eventDateFormat,
+              timeZone: knownTimeZone(status.event.time_zone),
+            }),
+          })
         : undefined,
       // Links to online events are left out, as they read badly
       status.event && !status.hidden && !status.event.online

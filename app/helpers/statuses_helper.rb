@@ -51,7 +51,7 @@ module StatusesHelper
   end
 
   def event_title(event)
-    event.cancelled? ? t('events.cancelled_title', name: event.name) : event.name
+    event.scheduled? ? event.name : t("events.titles.#{event.state}", name: event.name)
   end
 
   def event_details_summary(event)

@@ -192,7 +192,7 @@ RSpec.describe '/api/v1/statuses' do
             ends_at: '2026-12-31T20:30:00.000Z',
             online: true,
             location: 'https://meet.example.com/nyc-parks',
-            cancelled: false
+            state: 'scheduled'
           )
         end
       end
@@ -676,14 +676,25 @@ RSpec.describe '/api/v1/statuses' do
         end
 
         context 'when cancelling the event' do
-          let(:params) { { status: status.text, event: { name: event.name, starts_at: event.starts_at.iso8601, cancelled: true } } }
+          let(:params) { { status: status.text, event: { name: event.name, starts_at: event.starts_at.iso8601, state: 'cancelled' } } }
 
           it 'marks the event as cancelled and keeps the status' do
             expect { subject }
-              .to change { event.reload.cancelled }.to(true)
+              .to change { event.reload.state }.to('cancelled')
 
             expect(response).to have_http_status(200)
-            expect(response.parsed_body[:event]).to include(cancelled: true)
+            expect(response.parsed_body[:event]).to include(state: 'cancelled')
+          end
+        end
+
+        context 'when marking the event as postponed' do
+          let(:params) { { status: status.text, event: { name: event.name, starts_at: event.starts_at.iso8601, state: 'postponed' } } }
+
+          it 'returns an error, as only remote events can be postponed' do
+            expect { subject }
+              .to_not(change { event.reload.state })
+
+            expect(response).to have_http_status(422)
           end
         end
 

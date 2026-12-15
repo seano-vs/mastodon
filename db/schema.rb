@@ -570,7 +570,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
   end
 
   create_table "events", force: :cascade do |t|
-    t.boolean "cancelled", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "ends_at"
     t.string "join_mode"
@@ -579,6 +578,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
     t.boolean "online", default: false, null: false
     t.integer "participants_count", default: 0, null: false
     t.datetime "starts_at", null: false
+    t.integer "state", default: 0, null: false
     t.bigint "status_id", null: false
     t.string "time_zone"
     t.datetime "updated_at", null: false

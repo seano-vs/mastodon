@@ -176,7 +176,7 @@ class Api::V1::StatusesController < Api::BaseController
         :time_zone,
         :location,
         :online,
-        :cancelled,
+        :state,
       ]
     )
   end

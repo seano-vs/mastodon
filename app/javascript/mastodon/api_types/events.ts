@@ -8,7 +8,8 @@ export interface ApiEventJSON {
   // A link to the event when it is online
   location: string | null;
   online: boolean;
-  cancelled: boolean;
+  // Our own events are only scheduled or cancelled
+  state: 'scheduled' | 'cancelled' | 'postponed' | 'tentative' | 'unknown';
   // Only known for the server's own events
   participants_count: number | null;
   joinable: boolean;

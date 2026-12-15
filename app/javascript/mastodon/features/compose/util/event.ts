@@ -22,10 +22,11 @@ export interface ComposeEvent {
 
 export type ComposeEventParams = Pick<
   ApiEventJSON,
-  'name' | 'starts_at' | 'ends_at' | 'online' | 'cancelled'
+  'name' | 'starts_at' | 'ends_at' | 'online'
 > & {
   time_zone: string;
   location: string;
+  state: 'scheduled' | 'cancelled';
 };
 
 const HOUR = 60 * 60 * 1000;
@@ -141,7 +142,7 @@ export function composeEventFromApi(event: ApiEventJSON): ComposeEvent {
     name: event.name,
     location: event.location ?? '',
     online: event.online,
-    cancelled: event.cancelled,
+    cancelled: event.state === 'cancelled',
     time_zone: timeZone,
     end_date: end.date,
     end_time: end.time,
@@ -159,7 +160,7 @@ export function composeEventToParams(event: ComposeEvent): ComposeEventParams {
     time_zone: event.time_zone,
     online: event.online,
     location: event.location,
-    cancelled: event.cancelled,
+    state: event.cancelled ? 'cancelled' : 'scheduled',
   };
 }
 

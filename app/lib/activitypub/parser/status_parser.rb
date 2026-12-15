@@ -168,11 +168,17 @@ class ActivityPub::Parser::StatusParser
     equals_or_includes_any?(@object['type'], ActivityPub::Activity::CONVERTED_TYPES) && !event?
   end
 
-  # Events may only have their banner in `image`, so it is treated as
-  # their first attachment when it is not attached already
+  # FEP-8a8e marks an event's banner with `isBannerImage`, which goes first.
+  # Without one, `image` is treated as the banner when it is not attached
+  # already, as some software only puts it there
   def attachments
     attachments = as_array(@object['attachment'])
-    banner = event_parser.banner if event?
+    return attachments unless event?
+
+    marked, others = attachments.partition { |attachment| attachment.is_a?(Hash) && attachment['isBannerImage'] == true }
+    return [*marked, *others] if marked.any?
+
+    banner = event_parser.banner
     return attachments if banner.nil? || attachments.any? { |attachment| attachment.is_a?(Hash) && url_to_href(attachment['url']) == banner['url'] }
 
     [banner, *attachments]

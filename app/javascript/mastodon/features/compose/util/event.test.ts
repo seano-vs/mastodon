@@ -20,7 +20,7 @@ const apiEvent: ApiEventJSON = {
   time_zone: 'America/New_York',
   location: null,
   online: false,
-  cancelled: false,
+  state: 'scheduled',
   participants_count: null,
   joinable: true,
 };
@@ -132,7 +132,7 @@ describe('composeEventFromApi', () => {
         ...apiEvent,
         online: true,
         location: 'https://meet.example.com/nyc-parks',
-        cancelled: true,
+        state: 'cancelled',
       },
     ];
 

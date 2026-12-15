@@ -59,7 +59,7 @@ RSpec.describe StatusesHelper do
     end
 
     context 'when cancelled and online without a link' do
-      let(:event) { Fabricate.build(:event, starts_at: '2026-12-05T15:30:00Z', cancelled: true, online: true, location: nil) }
+      let(:event) { Fabricate.build(:event, starts_at: '2026-12-05T15:30:00Z', state: :cancelled, online: true, location: nil) }
 
       it { is_expected.to eq('Central Park cleanup (Cancelled) · Dec 05, 2026, 10:30 EST · Online') }
     end

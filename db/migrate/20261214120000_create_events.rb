@@ -10,7 +10,7 @@ class CreateEvents < ActiveRecord::Migration[8.1]
       t.string :time_zone
       t.string :location
       t.boolean :online, default: false, null: false
-      t.boolean :cancelled, default: false, null: false
+      t.integer :state, default: 0, null: false
       t.string :join_mode
       t.integer :participants_count, default: 0, null: false
 

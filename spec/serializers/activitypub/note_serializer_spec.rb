@@ -146,7 +146,7 @@ RSpec.describe ActivityPub::NoteSerializer do
     end
 
     context 'with an end time, cancelled' do
-      let!(:event) { Fabricate(:event, status: parent, ends_at: 3.days.from_now.change(usec: 0) + 2.hours, cancelled: true) }
+      let!(:event) { Fabricate(:event, status: parent, ends_at: 3.days.from_now.change(usec: 0) + 2.hours, state: :cancelled) }
 
       it 'includes them' do
         expect(subject).to include({

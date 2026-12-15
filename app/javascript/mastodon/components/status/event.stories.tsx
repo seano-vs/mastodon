@@ -11,7 +11,7 @@ const event: ApiEventJSON = {
   time_zone: 'America/New_York',
   location: 'Bethesda Terrace, Central Park',
   online: false,
-  cancelled: false,
+  state: 'scheduled',
   participants_count: null,
   joinable: true,
 };
@@ -56,7 +56,7 @@ export const Online: Story = {
 
 export const Cancelled: Story = {
   args: {
-    event: { ...event, cancelled: true },
+    event: { ...event, state: 'cancelled' },
   },
 };
 

@@ -10,7 +10,7 @@ const event: ApiEventJSON = {
   time_zone: 'America/New_York',
   location: 'Bethesda Terrace, Central Park',
   online: false,
-  cancelled: false,
+  state: 'scheduled',
   participants_count: null,
   joinable: true,
 };
@@ -106,10 +106,29 @@ describe('<StatusEvent />', () => {
   });
 
   it('marks cancelled events, without offering a calendar file', () => {
-    renderEvent({ cancelled: true });
+    renderEvent({ state: 'cancelled' });
 
     expect(screen.getByText('Cancelled')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Add to calendar' })).toBeNull();
+  });
+
+  it('marks postponed events, without offering a calendar file', () => {
+    renderEvent({ state: 'postponed' });
+
+    expect(screen.getByText('Postponed')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Add to calendar' })).toBeNull();
+  });
+
+  it('marks tentative events', () => {
+    renderEvent({ state: 'tentative' });
+
+    expect(screen.getByText('Tentative')).toBeTruthy();
+  });
+
+  it('marks events with an unknown status', () => {
+    renderEvent({ state: 'unknown' });
+
+    expect(screen.getByText('Status unknown')).toBeTruthy();
   });
 
   it('offers an RSVP button that shows when the reader is going', () => {

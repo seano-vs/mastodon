@@ -56,7 +56,7 @@ RSpec.describe ActivityPub::Activity::Join do
     end
 
     context 'when the object is a cancelled local event' do
-      before { Fabricate(:event, status: status, cancelled: true) }
+      before { Fabricate(:event, status: status, state: :cancelled) }
 
       it 'answers with an Ignore activity' do
         expect { subject.perform }

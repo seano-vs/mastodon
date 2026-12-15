@@ -277,7 +277,7 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   end
 
   def event_status
-    object.event.cancelled? ? 'EventCancelled' : 'EventScheduled'
+    "Event#{object.event.state.capitalize}"
   end
 
   # The first image attached to an event post is its banner

@@ -49,7 +49,7 @@
   }
 }
 
-.cancelled {
+.inactive {
   --event-accent: var(--color-text-disabled);
 }
 
@@ -135,7 +135,7 @@
   background: var(--color-bg-error-softest);
 }
 
-.cancelled .time {
+.inactive .time {
   text-decoration: line-through;
 }
 

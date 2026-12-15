@@ -3,7 +3,7 @@
 class REST::EventSerializer < ActiveModel::Serializer
   # Please update `app/javascript/mastodon/api_types/events.ts` when making changes to the attributes
 
-  attributes :name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled, :participants_count, :joinable
+  attributes :name, :starts_at, :ends_at, :time_zone, :location, :online, :state, :participants_count, :joinable
 
   attribute :participating, if: :current_user?
 

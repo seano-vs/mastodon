@@ -45,12 +45,19 @@ RSpec.describe Event do
     end
   end
 
+  describe 'state' do
+    it 'only allows our own events to be scheduled or cancelled' do
+      expect(Fabricate.build(:event, state: :postponed)).to_not be_valid
+      expect(Fabricate.build(:event, state: :postponed, status: Fabricate.build(:status, uri: 'https://example.com/statuses/1'))).to be_valid
+    end
+  end
+
   describe '#joinable?' do
     let(:remote_status) { Fabricate.build(:status, uri: 'https://example.com/statuses/1') }
 
     it 'takes RSVPs to local events unless they are cancelled' do
       expect(Fabricate.build(:event)).to be_joinable
-      expect(Fabricate.build(:event, cancelled: true)).to_not be_joinable
+      expect(Fabricate.build(:event, state: :cancelled)).to_not be_joinable
     end
 
     it 'stops taking RSVPs once the event is over' do

@@ -487,7 +487,7 @@ namespace :dev do
           starts_at: 3.weeks.from_now.in_time_zone('America/New_York').change(hour: 19),
           time_zone: 'America/New_York',
           location: 'Prospect Park Bandshell, Brooklyn, NY',
-          cancelled: true,
+          state: :cancelled,
         }
       ).find_or_create_by!(id: 10_000_035)
 

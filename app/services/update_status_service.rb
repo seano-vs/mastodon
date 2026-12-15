@@ -114,7 +114,7 @@ class UpdateStatusService < BaseService
   end
 
   def update_event!
-    attributes = @options[:event].presence&.slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled)
+    attributes = @options[:event].presence&.slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :state)
 
     # Removing the event also removes its RSVPs, but those people should still hear about it
     @former_participant_ids = @status.event.participations.pluck(:account_id) if attributes.nil? && @status.event.present?

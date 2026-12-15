@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { FormattedMessage, useIntl } from 'react-intl';
+import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import type { FormatDateOptions } from 'react-intl';
 
 import classNames from 'classnames';
@@ -40,6 +40,20 @@ const localDateFormat: FormatDateOptions = {
 
 const displayUrl = (url: string) => url.replace(/^https?:\/\//, '');
 
+const stateMessages = defineMessages({
+  cancelled: { id: 'status.event.cancelled', defaultMessage: 'Cancelled' },
+  postponed: { id: 'status.event.postponed', defaultMessage: 'Postponed' },
+  tentative: { id: 'status.event.tentative', defaultMessage: 'Tentative' },
+  unknown: {
+    id: 'status.event.unknown_state',
+    defaultMessage: 'Status unknown',
+  },
+});
+
+// Events whose date no longer holds
+export const isInactiveEvent = (event: ApiEventJSON) =>
+  event.state === 'cancelled' || event.state === 'postponed';
+
 export const StatusEvent: React.FC<{
   event: ApiEventJSON;
   uri: string;
@@ -74,7 +88,7 @@ export const StatusEvent: React.FC<{
     <div
       className={classNames(
         classes.event,
-        event.cancelled && classes.cancelled,
+        isInactiveEvent(event) && classes.inactive,
       )}
     >
       <div className={classes.bar} aria-hidden>
@@ -97,12 +111,9 @@ export const StatusEvent: React.FC<{
         <div className={classes.header}>
           <strong className={classes.name}>{event.name}</strong>
 
-          {event.cancelled && (
+          {event.state !== 'scheduled' && (
             <span className={classes.badge}>
-              <FormattedMessage
-                id='status.event.cancelled'
-                defaultMessage='Cancelled'
-              />
+              {intl.formatMessage(stateMessages[event.state])}
             </span>
           )}
         </div>
@@ -171,7 +182,7 @@ export const StatusEvent: React.FC<{
             </button>
           )}
 
-          {!event.cancelled && (
+          {!isInactiveEvent(event) && (
             <a
               className={classes.addToCalendar}
               href={calendarHref}

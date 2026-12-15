@@ -17,7 +17,7 @@ RSpec.describe REST::EventSerializer do
       'time_zone' => 'America/New_York',
       'location' => 'Central Park',
       'online' => false,
-      'cancelled' => false,
+      'state' => 'scheduled',
       'participants_count' => 0,
       'joinable' => true
     )
