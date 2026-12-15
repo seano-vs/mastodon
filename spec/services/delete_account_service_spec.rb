@@ -14,6 +14,8 @@ RSpec.describe DeleteAccountService do
     let!(:notification) { Fabricate(:notification, account: account) }
     let!(:favourite) { Fabricate(:favourite, account: account, status: Fabricate(:status, account: local_follower)) }
     let!(:poll) { Fabricate(:poll, account: account) }
+    let!(:event) { Fabricate(:event, status: Fabricate.build(:status, account: local_follower)) }
+    let!(:participation) { EventParticipation.create!(event:, account:) }
     let!(:poll_vote) { Fabricate(:poll_vote, account: local_follower, poll: poll) }
 
     let!(:active_relationship) { Fabricate(:follow, account: account, target_account: local_follower) }
@@ -56,6 +58,8 @@ RSpec.describe DeleteAccountService do
       expect { account_note.reload }.to raise_error(ActiveRecord::RecordNotFound)
       expect { collection.reload }.to raise_error(ActiveRecord::RecordNotFound)
       expect { generated_annual_report.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      expect { participation.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(event.reload.participants_count).to eq 0
     end
 
     def expect_deletion_of_associated_target_records
