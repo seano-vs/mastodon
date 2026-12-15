@@ -76,20 +76,23 @@
   fill: var(--event-tint);
 }
 
-// Edge to edge and uncropped: the post's media is <div><wrapper><blur>
-// <gallery>, and the wrapper otherwise shrinks tall images to a maximum
-// height, from a rule we need the doubled class to outrank
+// Inset like the details below, at full width and uncropped. The post's
+// media is <div><wrapper><blur><gallery>, and the wrapper otherwise shrinks
+// tall images to a maximum height, from a rule we need the doubled class to
+// outrank
+.banner {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
 .banner.banner > div > div {
   width: 100%;
   max-height: none;
   aspect-ratio: auto;
-  border-radius: 0;
 }
 
 .banner.banner :global(.media-gallery) {
   width: 100%;
   max-height: none;
-  border-radius: 0;
 }
 
 .page {
