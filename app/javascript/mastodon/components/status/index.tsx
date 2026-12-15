@@ -258,7 +258,6 @@ export const Status: React.FC<StatusProps> = ({
               !filterDisabled && isFiltered && classes.isFiltered,
             )}
             id={contentWrapperId}
-            inert={isHidden}
           >
             {/* Above the text, so collapsing a long post only cuts the text */}
             {status.event && (
