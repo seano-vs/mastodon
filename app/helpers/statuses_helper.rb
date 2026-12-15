@@ -47,10 +47,17 @@ module StatusesHelper
   end
 
   def event_summary(event)
-    name = event.cancelled? ? "#{event.name} (#{t('events.cancelled')})" : event.name
+    [event_title(event), event_details_summary(event)].join(' · ')
+  end
+
+  def event_title(event)
+    event.cancelled? ? "#{event.name} (#{t('events.cancelled')})" : event.name
+  end
+
+  def event_details_summary(event)
     location = event.location.presence || (t('events.online') if event.online?)
 
-    [name, event_time_summary(event), location].compact_blank.join(' · ')
+    [event_time_summary(event), location].compact_blank.join(' · ')
   end
 
   def event_time_summary(event)
@@ -73,15 +80,32 @@ module StatusesHelper
   end
 
   def status_description(status)
+    return event_status_description(status) if event_preview?(status)
+
     components = [[media_summary(status), status_text_summary(status)].compact_blank.join(' · ')]
 
     if status.spoiler_text.blank?
       components << status.text
       components << poll_summary(status)
-      components << event_summary(status.event) if status.with_event?
     end
 
     components.compact_blank.join("\n\n")
+  end
+
+  def status_og_title(status)
+    return event_title(status.event) if event_preview?(status)
+
+    "#{display_name(status.account)} (#{acct(status.account)})"
+  end
+
+  # Link previews of events lead with what and when, as apps cut descriptions
+  # short; any image is the preview's own. Content warnings hide all of it
+  def event_preview?(status)
+    status.with_event? && status.spoiler_text.blank?
+  end
+
+  def event_status_description(status)
+    [event_details_summary(status.event), status.text].compact_blank.join("\n\n")
   end
 
   # This logic should be kept in sync with https://github.com/mastodon/mastodon/blob/425311e1d95c8a64ddac6c724fca247b8b893a82/app/javascript/mastodon/features/status/components/card.jsx#L160

@@ -72,7 +72,20 @@ RSpec.describe StatusesHelper do
 
     before { Fabricate(:event, status:, starts_at: '2026-12-05T15:30:00Z', time_zone: 'America/New_York') }
 
-    it { is_expected.to eq("Bring gloves!\n\nCentral Park cleanup · Dec 05, 2026, 10:30 EST · Central Park") }
+    it 'leads with when and where, leaving the name to the title' do
+      expect(subject).to eq("Dec 05, 2026, 10:30 EST · Central Park\n\nBring gloves!")
+    end
+
+    context 'with an image' do
+      before do
+        media = Fabricate(:media_attachment, status:, account: status.account)
+        status.update!(ordered_media_attachment_ids: [media.id])
+      end
+
+      it 'leaves the image to the preview' do
+        expect(subject).to_not include('Attached')
+      end
+    end
 
     context 'with a content warning' do
       let(:status) { Fabricate(:status, text: 'Bring gloves!', spoiler_text: 'Cleanup') }
@@ -80,6 +93,22 @@ RSpec.describe StatusesHelper do
       it 'hides the event along with the text' do
         expect(subject).to_not include('Central Park cleanup')
       end
+    end
+  end
+
+  describe '#status_og_title' do
+    subject { helper.status_og_title(status) }
+
+    let(:status) { Fabricate(:status, text: 'Bring gloves!') }
+
+    it 'names the author' do
+      expect(subject).to eq("#{helper.display_name(status.account)} (#{helper.acct(status.account)})")
+    end
+
+    context 'with an event' do
+      before { Fabricate(:event, status:) }
+
+      it { is_expected.to eq('Central Park cleanup') }
     end
   end
 

@@ -12,7 +12,7 @@
 
   = opengraph 'og:site_name', site_title
   = opengraph 'og:type', 'article'
-  = opengraph 'og:title', "#{display_name(@account)} (#{acct(@account)})"
+  = opengraph 'og:title', status_og_title(@status)
   = opengraph 'og:url', short_account_status_url(@account, @status)
   = opengraph 'og:published_time', @status.created_at.iso8601
   - if @status.language.present?
