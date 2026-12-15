@@ -96,10 +96,9 @@ module StatusesHelper
   end
 
   def status_og_title(status)
-    author = "#{display_name(status.account)} (#{acct(status.account)})"
-    return t('events.hosted_title', name: event_title(status.event), author:) if event_preview?(status)
+    return t('events.hosted_title', name: event_title(status.event), author: acct(status.account)) if event_preview?(status)
 
-    author
+    "#{display_name(status.account)} (#{acct(status.account)})"
   end
 
   # A content warning hides the event
