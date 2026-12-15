@@ -31,6 +31,18 @@ RSpec.describe ActivityPub::Activity::Join do
         expect(event.participations.find_by(account: sender).uri).to eq 'https://example.com/joins/1'
       end
 
+      context 'when its Undo arrived first' do
+        before do
+          undo = { 'type' => 'Undo', 'actor' => ActivityPub::TagManager.instance.uri_for(sender), 'object' => 'https://example.com/joins/1' }
+          ActivityPub::Activity::Undo.new(undo, sender).perform
+        end
+
+        it 'does not record the RSVP' do
+          expect { subject.perform }
+            .to_not(change { event.reload.participants_count })
+        end
+      end
+
       context 'when the sender is already going' do
         before { event.participations.create!(account: sender, uri: 'https://example.com/joins/0') }
 

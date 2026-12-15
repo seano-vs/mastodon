@@ -38,7 +38,7 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   attribute :location, if: :event_location?
   attribute :event_status, if: :event?
   attribute :join_mode, if: :event?
-  has_one :event_banner, key: :image, if: :event_banner?
+  has_one :event_banner, key: :image, if: :event_banner?, serializer: ActivityPub::EventBannerSerializer
 
   attribute :quote, if: :quote?
   attribute :quote, key: :_misskey_quote, if: :serializable_quote?
@@ -349,10 +349,8 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
       'Document'
     end
 
-    # Mobilizon names the files of an event's media after this, and drops
-    # media without one
     def name
-      object.description.presence || object.status&.event&.name
+      object.description
     end
 
     def media_type

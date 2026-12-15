@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 
 import classNames from 'classnames';
 
@@ -111,17 +111,24 @@ export const Status: React.FC<StatusProps> = ({
   const dispatch = useAppDispatch();
   const { signedIn } = useIdentity();
   const participating = !!status?.event?.participating;
+  // Withdrawing stays possible after an event stops taking RSVPs
   const canRsvp =
     signedIn &&
     isServerFeatureEnabled('outgoing_events') &&
     !!status?.event &&
-    !status.event.cancelled;
+    (status.event.joinable || participating);
+  const [rsvpPending, setRsvpPending] = useState(false);
   // An event's image goes at the top of its card
   const mediaInEvent =
     !!status?.event && status.media_attachments[0]?.type === 'image';
   const handleToggleRsvp = useCallback(() => {
     if (statusId) {
-      void dispatch(toggleParticipation({ statusId, participating }));
+      setRsvpPending(true);
+      void dispatch(toggleParticipation({ statusId, participating })).finally(
+        () => {
+          setRsvpPending(false);
+        },
+      );
     }
   }, [dispatch, statusId, participating]);
 
@@ -265,8 +272,11 @@ export const Status: React.FC<StatusProps> = ({
                 uri={status.uri}
                 url={status.url}
                 onToggleRsvp={canRsvp ? handleToggleRsvp : undefined}
+                rsvpPending={rsvpPending}
                 banner={
-                  mediaInEvent && <StatusAttachments statusId={status.id} />
+                  mediaInEvent && (
+                    <StatusAttachments statusId={status.id} fullWidth />
+                  )
                 }
               />
             )}

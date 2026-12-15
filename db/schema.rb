@@ -570,17 +570,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
   end
 
   create_table "events", force: :cascade do |t|
-    t.bigint "status_id", null: false
-    t.string "name", null: false
-    t.datetime "starts_at", null: false
-    t.datetime "ends_at"
-    t.string "time_zone"
-    t.string "location"
-    t.boolean "online", default: false, null: false
     t.boolean "cancelled", default: false, null: false
     t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
+    t.datetime "ends_at"
+    t.string "join_mode"
+    t.string "location"
+    t.string "name", null: false
+    t.boolean "online", default: false, null: false
     t.integer "participants_count", default: 0, null: false
+    t.datetime "starts_at", null: false
+    t.bigint "status_id", null: false
+    t.string "time_zone"
+    t.datetime "updated_at", null: false
     t.index ["status_id"], name: "index_events_on_status_id", unique: true
   end
 
@@ -1311,6 +1312,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
   create_table "status_edits", force: :cascade do |t|
     t.bigint "account_id"
     t.datetime "created_at", null: false
+    t.jsonb "event"
     t.text "media_descriptions", array: true
     t.bigint "ordered_media_attachment_ids", array: true
     t.string "poll_options", array: true

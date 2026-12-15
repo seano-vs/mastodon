@@ -15,12 +15,13 @@ import {
 
 import type { ApiEventJSON } from '@/mastodon/api_types/events';
 import { eventToICalendar } from '@/mastodon/utils/icalendar';
+import { browserTimeZone, knownTimeZone } from '@/mastodon/utils/time_zones';
 
 import { Icon } from '../icon';
 
 import classes from './event.module.scss';
 
-const dateFormat: FormatDateOptions = {
+export const eventDateFormat: FormatDateOptions = {
   weekday: 'long',
   year: 'numeric',
   month: 'long',
@@ -37,19 +38,6 @@ const localDateFormat: FormatDateOptions = {
   timeZoneName: 'short',
 };
 
-const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-// The browser may not know every time zone the server does
-const isKnownTimeZone = (timeZone: string) => {
-  try {
-    new Intl.DateTimeFormat(undefined, { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-// Shows links to online events without their protocol, e.g. meet.example.com/abc
 const displayUrl = (url: string) => url.replace(/^https?:\/\//, '');
 
 export const StatusEvent: React.FC<{
@@ -58,9 +46,10 @@ export const StatusEvent: React.FC<{
   url: string | null;
   // Shown as a Going button when given
   onToggleRsvp?: () => void;
+  rsvpPending?: boolean;
   // The post's images, shown at the top of the page
   banner?: React.ReactNode;
-}> = ({ event, uri, url, onToggleRsvp, banner }) => {
+}> = ({ event, uri, url, onToggleRsvp, rsvpPending, banner }) => {
   const intl = useIntl();
 
   const calendarHref = useMemo(
@@ -73,11 +62,8 @@ export const StatusEvent: React.FC<{
 
   // Show the time where the event takes place, and the reader's own time
   // when it differs
-  const eventTimeZone =
-    event.time_zone && isKnownTimeZone(event.time_zone)
-      ? event.time_zone
-      : undefined;
-  const showLocalTime = !!eventTimeZone && eventTimeZone !== viewerTimeZone();
+  const eventTimeZone = knownTimeZone(event.time_zone);
+  const showLocalTime = !!eventTimeZone && eventTimeZone !== browserTimeZone();
 
   const formatTime = (options: FormatDateOptions) =>
     event.ends_at
@@ -124,7 +110,7 @@ export const StatusEvent: React.FC<{
         <p className={classes.detail}>
           <Icon id='calendar' icon={CalendarBlankIcon} aria-hidden />
           <time className={classes.time} dateTime={event.starts_at}>
-            {formatTime({ ...dateFormat, timeZone: eventTimeZone })}
+            {formatTime({ ...eventDateFormat, timeZone: eventTimeZone })}
             {showLocalTime && (
               <>
                 {' '}
@@ -174,20 +160,14 @@ export const StatusEvent: React.FC<{
                 event.participating && classes.going,
               )}
               aria-pressed={!!event.participating}
+              disabled={rsvpPending}
               onClick={onToggleRsvp}
             >
               <Icon id='calendar-check' icon={CalendarCheckIcon} aria-hidden />
-              {event.participating ? (
-                <FormattedMessage
-                  id='status.event.going'
-                  defaultMessage='Going'
-                />
-              ) : (
-                <FormattedMessage
-                  id='status.event.rsvp'
-                  defaultMessage="I'm going"
-                />
-              )}
+              <FormattedMessage
+                id='status.event.going'
+                defaultMessage='Going'
+              />
             </button>
           )}
 

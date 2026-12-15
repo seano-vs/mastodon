@@ -15,6 +15,10 @@ class ActivityPub::StatusUpdateDistributionWorker < ActivityPub::DistributionWor
 
   protected
 
+  def inboxes
+    @inboxes ||= StatusReachFinder.new(@status, former_participant_ids: @options[:former_participant_ids]).inboxes
+  end
+
   def activity_serializer
     ActivityPub::UpdateNoteSerializer
   end

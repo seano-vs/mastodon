@@ -358,9 +358,7 @@ class ActivityPub::Activity::Create < ActivityPub::Activity
   end
 
   def process_event
-    event_parser = ActivityPub::Parser::EventParser.new(@object)
-
-    Event.new(event_parser.attributes) if event_parser.valid?
+    Event.new(@status_parser.event_attributes) if @status_parser.event?
   end
 
   def poll_vote?

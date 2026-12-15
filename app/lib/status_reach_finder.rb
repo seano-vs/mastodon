@@ -76,10 +76,12 @@ class StatusReachFinder
     @status.favourites.pluck(:account_id) if distributable? || unsafe?
   end
 
-  # People going to an event hear about its changes. Unlike favourites, RSVPs
-  # are only taken from people who could see the post
+  # People going to an event hear about its changes, including its removal
   def participants_account_ids
-    @status.event&.participations&.pluck(:account_id)
+    return unless distributable? || unsafe?
+
+    participant_ids = @status.with_event? ? @status.event.participations.pluck(:account_id) : []
+    participant_ids + Array(@options[:former_participant_ids])
   end
 
   # Beware: Replies can be created without the author having had access to the status

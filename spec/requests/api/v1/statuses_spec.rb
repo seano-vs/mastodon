@@ -691,11 +691,22 @@ RSpec.describe '/api/v1/statuses' do
           let(:status) { Fabricate(:status, account: user.account, language: 'en', ordered_media_attachment_ids: []) }
           let(:params) { { status: status.text, event: { name: 'Rockaway Beach cleanup', starts_at: event.starts_at.iso8601 } } }
 
-          it 'does not mark the status as edited' do
+          it 'records an edit' do
             subject
 
-            expect(status.reload).to_not be_edited
-            expect(status.edits).to be_empty
+            expect(status.reload).to be_edited
+            expect(status.edits.ordered.last.event.name).to eq 'Rockaway Beach cleanup'
+          end
+        end
+
+        context 'with a malformed event' do
+          let(:params) { { status: status.text, event: 'bad' } }
+
+          it 'returns an error and keeps the event' do
+            subject
+
+            expect(response).to have_http_status(422)
+            expect(Event.exists?(event.id)).to be true
           end
         end
 

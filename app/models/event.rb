@@ -7,6 +7,7 @@
 #  id                 :bigint(8)        not null, primary key
 #  cancelled          :boolean          default(FALSE), not null
 #  ends_at            :datetime
+#  join_mode          :string
 #  location           :string
 #  name               :string           not null
 #  online             :boolean          default(FALSE), not null
@@ -39,27 +40,32 @@ class Event < ApplicationRecord
   validates :ends_at, comparison: { greater_than: :starts_at }, allow_nil: true, if: :starts_at
   validates :location, url: true, if: -> { online? && location.present? }
   validate :validate_starts_at_range
-  validate :validate_no_poll, if: :local?
 
   after_commit :reset_parent_cache
 
   delegate :local?, to: :status
 
+  # We only send RSVPs that are accepted without approval, as we have no way
+  # to show one waiting for it
+  def joinable?
+    !cancelled? && (local? || join_mode == 'free')
+  end
+
   def participating?(account)
     participations.exists?(account: account)
   end
 
+  def snapshot
+    slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled)
+  end
+
   def reset_parent_cache
-    Rails.cache.delete("v3:statuses/#{status_id}")
+    Rails.cache.delete_multi(["v3:statuses/#{status_id}", "statuses/show:v3:statuses/#{status_id}", "fan-out/#{status_id}"])
   end
 
   private
 
   def validate_starts_at_range
     errors.add(:starts_at, :invalid) if starts_at.present? && !(1..9999).cover?(starts_at.year)
-  end
-
-  def validate_no_poll
-    errors.add(:base, I18n.t('events.errors.poll_conflict')) if status.poll.present?
   end
 end

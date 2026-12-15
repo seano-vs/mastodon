@@ -28,14 +28,10 @@ class ActivityPub::Activity::Reject < ActivityPub::Activity
     UnfollowService.new.call(target_account, @account) if target_account.following?(@account)
   end
 
-  # Our RSVP to an event the sender organizes
   def join_from_object
     return @join_from_object if defined?(@join_from_object)
 
-    @join_from_object = EventParticipation
-      .joins(:account).merge(Account.local)
-      .joins(event: :status).where(statuses: { account_id: @account.id })
-      .find_by(uri: object_uri)
+    @join_from_object = EventParticipation.local.to_events_by(@account).find_by(uri: object_uri)
   end
 
   def reject_follow_for_relay

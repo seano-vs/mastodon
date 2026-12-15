@@ -26,9 +26,10 @@ class UpdateStatusService < BaseService
     @event_changed             = false
 
     Status.transaction do
-      record_previous_edit!
+      create_previous_edit!
       update_media_attachments! if @options.key?(:media_ids)
-      update_poll_and_event!
+      update_poll! if @options.key?(:poll)
+      update_event! if @options.key?(:event) && Mastodon::Feature.outgoing_events_enabled?
       update_immediate_attributes!
       create_edit!
     end
@@ -112,24 +113,12 @@ class UpdateStatusService < BaseService
     @poll_changed = true if @previous_expires_at != @status.preloadable_poll&.expires_at
   end
 
-  # A post cannot have both a poll and an event, so removals happen before
-  # additions to allow swapping one for the other
-  def update_poll_and_event!
-    if @options[:event].present?
-      update_poll! if @options.key?(:poll)
-      update_event! if update_event?
-    else
-      update_event! if update_event?
-      update_poll! if @options.key?(:poll)
-    end
-  end
-
-  def update_event?
-    @options.key?(:event) && Mastodon::Feature.outgoing_events_enabled?
-  end
-
   def update_event!
-    attributes = @options[:event].slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled) if @options[:event].present?
+    attributes = @options[:event].presence&.slice(:name, :starts_at, :ends_at, :time_zone, :location, :online, :cancelled)
+
+    # Removing the event also removes its RSVPs, but those people should still hear about it
+    @former_participant_ids = @status.event.participations.pluck(:account_id) if attributes.nil? && @status.event.present?
+
     @event_changed = @status.apply_event!(attributes)
   end
 
@@ -143,14 +132,10 @@ class UpdateStatusService < BaseService
     @status.language     = valid_locale_cascade(@options[:language], @status.language, @status.account.user&.preferred_posting_language, I18n.default_locale)
     @status.quote_approval_policy = @options[:quote_approval_policy] if @options[:quote_approval_policy].present?
 
-    # Event changes are not recorded in the edit history, so they are saved
-    # without marking the status as edited
-    @significant_changes = significant_changes?
-
     # We raise here to rollback the entire transaction
-    raise NoChangesSubmittedError unless @significant_changes || @event_changed
+    raise NoChangesSubmittedError unless significant_changes?
 
-    @status.edited_at = Time.now.utc if @significant_changes
+    @status.edited_at = Time.now.utc
     @status.save!
   end
 
@@ -169,7 +154,7 @@ class UpdateStatusService < BaseService
 
   def broadcast_updates!
     DistributionWorker.perform_async(@status.id, { 'update' => true })
-    ActivityPub::StatusUpdateDistributionWorker.perform_async(@status.id)
+    ActivityPub::StatusUpdateDistributionWorker.perform_async(@status.id, { 'former_participant_ids' => @former_participant_ids }.compact)
   end
 
   def queue_poll_notifications!
@@ -184,24 +169,21 @@ class UpdateStatusService < BaseService
     PollExpirationNotifyWorker.perform_at(poll.expires_at + 5.minutes, poll.id)
   end
 
-  def record_previous_edit!
+  def create_previous_edit!
     # We only need to create a previous edit when no previous edits exist, e.g.
     # when the status has never been edited. For other cases, we always create
     # an edit, so the step can be skipped
 
     return if @status.edits.any?
 
-    @previous_edit = @status.build_snapshot(at_time: @status.created_at, rate_limit: false)
+    @status.snapshot!(at_time: @status.created_at, rate_limit: false)
   end
 
   def create_edit!
-    return unless @significant_changes
-
-    @previous_edit&.save!
     @status.snapshot!(account_id: @account_id)
   end
 
   def significant_changes?
-    @status.changed? || @poll_changed || @media_attachments_changed
+    @status.changed? || @poll_changed || @media_attachments_changed || @event_changed
   end
 end

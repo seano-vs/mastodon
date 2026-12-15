@@ -40,6 +40,15 @@ RSpec.describe StatusCacheHydrator do
         end
       end
 
+      context 'when handling an event the account is going to' do
+        before { Fabricate(:event, status: status).participations.create!(account: account) }
+
+        it 'renders the same attributes as a full render' do
+          expect(subject).to eql(compare_to_hash)
+          expect(subject[:event][:participating]).to be true
+        end
+      end
+
       context 'when handling a status with a quote policy' do
         let(:status) { Fabricate(:status, quote_approval_policy: InteractionPolicy::POLICY_FLAGS[:followers] << 16) }
 

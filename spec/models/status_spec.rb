@@ -518,6 +518,12 @@ RSpec.describe Status do
 
       it { is_expected.to_not allow_value('').for(:uri) }
     end
+
+    context 'with both a poll and an event' do
+      subject { Fabricate.build(:status).tap { |status| status.assign_attributes(poll: Fabricate.build(:poll, status:), event: Fabricate.build(:event, status:)) } }
+
+      it { is_expected.to_not be_valid }
+    end
   end
 
   describe 'Callbacks' do

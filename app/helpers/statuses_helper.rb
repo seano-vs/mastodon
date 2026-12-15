@@ -61,14 +61,17 @@ module StatusesHelper
   end
 
   def event_time_summary(event)
-    time_zone = event.time_zone.presence || 'UTC'
+    time_zone = ActiveSupport::TimeZone[event.time_zone.to_s] || ActiveSupport::TimeZone['UTC']
     starts_at = event.starts_at.in_time_zone(time_zone)
     return l(starts_at, format: :with_time_zone) if event.ends_at.nil?
 
     ends_at = event.ends_at.in_time_zone(time_zone)
-    ends_at = l(ends_at, format: ends_at.to_date == starts_at.to_date ? :time : :default)
+    ends_at_text = l(ends_at, format: ends_at.to_date == starts_at.to_date ? :time : :default)
 
-    "#{l(starts_at)} – #{ends_at} #{starts_at.strftime('%Z')}"
+    # Daylight saving time may start or end during the event
+    starts_at_text = starts_at.zone == ends_at.zone ? l(starts_at) : "#{l(starts_at)} #{starts_at.zone}"
+
+    "#{starts_at_text} – #{ends_at_text} #{ends_at.zone}"
   end
 
   def status_classnames(status, is_quote)

@@ -34,7 +34,8 @@ RSpec.describe ActivityPub::Parser::EventParser do
       time_zone: 'America/New_York',
       location: 'Central Park, 830 5th Ave, New York, NY, US',
       online: false,
-      cancelled: false
+      cancelled: false,
+      join_mode: nil
     )
   end
 
@@ -173,7 +174,8 @@ RSpec.describe ActivityPub::Parser::EventParser do
           time_zone: 'America/New_York',
           location: 'Bethesda Terrace, Terrace Dr, New York, NY, United States',
           online: false,
-          cancelled: false
+          cancelled: false,
+          join_mode: 'free'
         )
       end
     end
@@ -203,7 +205,8 @@ RSpec.describe ActivityPub::Parser::EventParser do
           time_zone: 'America/New_York',
           location: 'Prospect Park Bandshell, 95 Prospect Park West, Brooklyn, NY',
           online: false,
-          cancelled: true
+          cancelled: true,
+          join_mode: 'none'
         )
         expect(subject.banner).to include('url' => 'https://lauti.example/api/v1/media/concert.jpg')
       end

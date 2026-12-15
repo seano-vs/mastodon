@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
@@ -10,8 +10,13 @@ import {
   removeComposeEvent,
 } from '@/mastodon/actions/compose_typed';
 import { Button } from '@/mastodon/components/button';
-import { TextInputField, ToggleField } from '@/mastodon/components/form_fields';
+import {
+  SelectField,
+  TextInputField,
+  ToggleField,
+} from '@/mastodon/components/form_fields';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
+import { selectableTimeZones } from '@/mastodon/utils/time_zones';
 
 import { defaultEndInputs, hasEndTime } from '../util/event';
 import type { ComposeEvent } from '../util/event';
@@ -52,6 +57,19 @@ export const ComposeEventForm: React.FC = () => {
       );
     },
     [dispatch],
+  );
+
+  const handleTimeZoneChange: React.ChangeEventHandler<HTMLSelectElement> =
+    useCallback(
+      ({ target }) => {
+        dispatch(changeComposeEvent({ time_zone: target.value }));
+      },
+      [dispatch],
+    );
+
+  const timeZones = useMemo(
+    () => (event ? selectableTimeZones(event.time_zone) : []),
+    [event],
   );
 
   // The location field holds a place or a link, so switching clears it
@@ -134,6 +152,24 @@ export const ComposeEventForm: React.FC = () => {
           required
         />
       </div>
+
+      <SelectField
+        label={
+          <FormattedMessage
+            id='compose.event.time_zone'
+            defaultMessage='Time zone'
+          />
+        }
+        value={event.time_zone}
+        onChange={handleTimeZoneChange}
+        required
+      >
+        {timeZones.map((timeZone) => (
+          <option key={timeZone} value={timeZone}>
+            {timeZone.replaceAll('_', ' ')}
+          </option>
+        ))}
+      </SelectField>
 
       {hasEndTime(event) ? (
         <div className={classes.eventWhen}>

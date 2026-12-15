@@ -11,6 +11,7 @@ export interface ApiEventJSON {
   cancelled: boolean;
   // Only known for the server's own events
   participants_count: number | null;
+  joinable: boolean;
   // Only present when signed in
   participating?: boolean;
 }

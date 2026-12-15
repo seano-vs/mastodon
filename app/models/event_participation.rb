@@ -20,9 +20,12 @@ class EventParticipation < ApplicationRecord
 
   validates :account_id, uniqueness: { scope: :event_id }
 
+  scope :local, -> { joins(:account).merge(Account.local) }
+  scope :to_events_by, ->(organizer) { joins(event: :status).where(statuses: { account_id: organizer.id }) }
+
   before_validation :generate_uri, if: -> { uri.blank? && account&.local? }
 
-  # The counter cache skips callbacks, so the cached status would go stale
+  # Updating the counter cache does not run the event's callbacks
   after_commit { event.reset_parent_cache }
 
   private

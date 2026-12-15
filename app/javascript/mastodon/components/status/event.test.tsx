@@ -12,6 +12,7 @@ const event: ApiEventJSON = {
   online: false,
   cancelled: false,
   participants_count: null,
+  joinable: true,
 };
 
 const renderEvent = (
@@ -103,7 +104,10 @@ describe('<StatusEvent />', () => {
     const onToggleRsvp = vi.fn();
     const { rerender } = renderEvent({ participating: false }, onToggleRsvp);
 
-    fireEvent.click(screen.getByRole('button', { name: "I'm going" }));
+    const button = screen.getByRole('button', { name: 'Going' });
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(button);
     expect(onToggleRsvp).toHaveBeenCalledOnce();
 
     rerender(
@@ -119,6 +123,22 @@ describe('<StatusEvent />', () => {
         .getByRole('button', { name: 'Going' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
+  });
+
+  it('disables the RSVP button while a change is being saved', () => {
+    render(
+      <StatusEvent
+        event={event}
+        uri='https://example.com/users/alice/statuses/1'
+        url='https://example.com/@alice/1'
+        onToggleRsvp={vi.fn()}
+        rsvpPending
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Going' }).hasAttribute('disabled'),
+    ).toBe(true);
   });
 
   it('shows how many people are going', () => {

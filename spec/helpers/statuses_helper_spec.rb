@@ -52,6 +52,12 @@ RSpec.describe StatusesHelper do
       it { is_expected.to eq('Central Park cleanup · Dec 05, 2026, 10:30 – Dec 06, 2026, 13:30 EST · Central Park') }
     end
 
+    context 'with daylight saving time ending during the event' do
+      let(:event) { Fabricate.build(:event, starts_at: '2026-10-31T22:00:00Z', ends_at: '2026-11-01T15:00:00Z', location: 'Central Park') }
+
+      it { is_expected.to eq('Central Park cleanup · Oct 31, 2026, 18:00 EDT – Nov 01, 2026, 10:00 EST · Central Park') }
+    end
+
     context 'when cancelled and online without a link' do
       let(:event) { Fabricate.build(:event, starts_at: '2026-12-05T15:30:00Z', cancelled: true, online: true, location: nil) }
 

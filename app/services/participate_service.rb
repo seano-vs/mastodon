@@ -12,18 +12,20 @@ class ParticipateService < BaseService
     authorize_with account, status, :favourite?
 
     event = status.event
-    raise Mastodon::ValidationError, I18n.t('events.errors.not_joinable') if event.nil? || event.cancelled?
+    raise Mastodon::ValidationError, I18n.t('events.errors.not_joinable') unless event&.joinable?
 
-    participation = event.participations.find_by(account: account)
-    return participation if participation.present?
-
-    participation = event.participations.create!(account: account)
-
-    if status.account.activitypub?
-      json = serialize_payload(participation, ActivityPub::JoinSerializer).to_json
-      ActivityPub::DeliveryWorker.perform_async(json, account.id, status.account.inbox_url)
-    end
+    participation = event.participations.find_by(account: account) || event.participations.create_or_find_by!(account: account)
+    deliver(participation, status.account) if participation.previously_new_record?
 
     participation
+  end
+
+  private
+
+  def deliver(participation, organizer)
+    return unless organizer.activitypub? && organizer.inbox_url.present?
+
+    json = serialize_payload(participation, ActivityPub::JoinSerializer).to_json
+    ActivityPub::DeliveryWorker.perform_async(json, participation.account_id, organizer.inbox_url)
   end
 end

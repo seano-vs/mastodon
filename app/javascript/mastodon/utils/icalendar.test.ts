@@ -12,6 +12,7 @@ describe('eventToICalendar', () => {
     online: false,
     cancelled: false,
     participants_count: null,
+    joinable: true,
   };
   const ids = {
     uid: 'https://example.com/users/alice/statuses/1',

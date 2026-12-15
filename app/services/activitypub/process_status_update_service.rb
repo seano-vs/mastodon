@@ -64,7 +64,6 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
       download_media_files!
       queue_poll_notifications!
 
-      broadcast_updates! if @event_changed && !significant_changes?
       next unless significant_changes?
 
       reset_preview_card!
@@ -185,11 +184,8 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     end
   end
 
-  # Event changes are not recorded in the edit history, so they do not count
-  # as significant changes on their own
   def update_event!(allow_removal: true)
-    event_parser = ActivityPub::Parser::EventParser.new(@json)
-    attributes = event_parser.attributes if event_parser.valid?
+    attributes = @status_parser.event_attributes
     return if attributes.nil? && !allow_removal
 
     @event_changed = @status.apply_event!(attributes)
@@ -201,7 +197,7 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     @status.sensitive    = @account.sensitized? || @status_parser.sensitive || false
     @status.language     = @status_parser.language
 
-    @significant_changes = text_significantly_changed? || @status.spoiler_text_changed? || @media_attachments_changed || @poll_changed || @quote_changed
+    @significant_changes = text_significantly_changed? || @status.spoiler_text_changed? || @media_attachments_changed || @poll_changed || @event_changed || @quote_changed
 
     @status.edited_at = @status_parser.edited_at if significant_changes?
 

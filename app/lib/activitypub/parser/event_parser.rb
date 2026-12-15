@@ -17,7 +17,11 @@ class ActivityPub::Parser::EventParser
   end
 
   def attributes
-    { name:, starts_at:, ends_at:, time_zone:, location:, online: online?, cancelled: cancelled? }
+    { name:, starts_at:, ends_at:, time_zone:, location:, online: online?, cancelled: cancelled?, join_mode: }
+  end
+
+  def join_mode
+    @json['joinMode'] if @json['joinMode'].is_a?(String)
   end
 
   def name

@@ -33,7 +33,9 @@ import mainClasses from './styles.module.scss';
 
 export const StatusAttachments: React.FC<{
   statusId: string;
-}> = ({ statusId }) => {
+  // Images span the whole width, uncropped
+  fullWidth?: boolean;
+}> = ({ statusId, fullWidth }) => {
   const status = useExpandedStatus(statusId);
 
   if (!status) {
@@ -53,6 +55,7 @@ export const StatusAttachments: React.FC<{
           attachment={attachment}
           restAttachments={status.media_attachments.slice(1)}
           defaultPosterUrl={status.account.avatar_static}
+          fullWidth={fullWidth}
         />
       </div>
     );
@@ -110,6 +113,7 @@ const MediaAttachments: React.FC<{
   attachment: MediaAttachmentShape;
   restAttachments: MediaAttachmentShape[];
   defaultPosterUrl: string;
+  fullWidth?: boolean;
 }> = ({
   statusId,
   accountId,
@@ -118,6 +122,7 @@ const MediaAttachments: React.FC<{
   attachment,
   defaultPosterUrl,
   restAttachments,
+  fullWidth,
 }) => {
   const description =
     attachment.translation?.description ?? attachment.description;
@@ -278,7 +283,8 @@ const MediaAttachments: React.FC<{
     <MediaAttachmentWrapper
       {...wrapperProps}
       type='gallery'
-      aspectRatioForce={restAttachments.length === 0}
+      aspectRatioForce={!fullWidth && restAttachments.length === 0}
+      fullWidth={fullWidth}
     >
       <MediaGallery
         media={immutableAttachments}
@@ -299,6 +305,7 @@ interface MediaAttachmentWrapperProps {
   children: React.ReactNode;
   aspectRatio: string;
   aspectRatioForce?: boolean;
+  fullWidth?: boolean;
   mediaFilters: string[];
   wrapperRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -311,6 +318,7 @@ const MediaAttachmentWrapper: React.FC<MediaAttachmentWrapperProps> = ({
   children,
   aspectRatio,
   aspectRatioForce,
+  fullWidth,
   mediaFilters,
   wrapperRef,
 }) => {
@@ -321,6 +329,7 @@ const MediaAttachmentWrapper: React.FC<MediaAttachmentWrapperProps> = ({
       className={classNames(
         classes.galleryWrapper,
         aspectRatioForce && classes.galleryWrapperAspectForce,
+        fullWidth && classes.galleryWrapperFullWidth,
       )}
       style={{ ['--aspect-ratio']: aspectRatio } as React.CSSProperties}
     >

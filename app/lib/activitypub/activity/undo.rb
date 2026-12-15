@@ -122,7 +122,7 @@ class ActivityPub::Activity::Undo < ActivityPub::Activity
   end
 
   def undo_join
-    try_undo_join || ActivityPub::Activity::Leave.new({ 'object' => target_uri }, @account).perform
+    try_undo_join || ActivityPub::Activity::Leave.new({ 'object' => target_uri }, @account).perform || delete_later!(object_uri)
   end
 
   def undo_block

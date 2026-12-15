@@ -124,6 +124,7 @@ class Status < ApplicationRecord
   validates_with StatusLengthValidator
   validates_with DisallowedHashtagsValidator
   validates :reblog, uniqueness: { scope: :account }, if: :reblog?
+  validate :validate_poll_or_event, if: :local?
 
   accepts_nested_attributes_for :poll
   accepts_nested_attributes_for :event
@@ -458,6 +459,10 @@ class Status < ApplicationRecord
 
   def set_reblog
     self.reblog = reblog.reblog if reblog? && reblog.reblog?
+  end
+
+  def validate_poll_or_event
+    errors.add(:base, I18n.t('events.errors.poll_conflict')) if event.present? && (poll_id.present? || poll&.new_record?)
   end
 
   def set_poll_id

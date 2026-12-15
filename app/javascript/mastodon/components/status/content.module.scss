@@ -13,6 +13,11 @@
   overflow-y: clip;
   padding-inline: 2px;
 
+  // Such as posts with only an event
+  &:empty {
+    display: none;
+  }
+
   :global(.emojione) {
     width: 1.3em;
     height: auto;

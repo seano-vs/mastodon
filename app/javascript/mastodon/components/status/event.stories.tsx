@@ -13,6 +13,7 @@ const event: ApiEventJSON = {
   online: false,
   cancelled: false,
   participants_count: null,
+  joinable: true,
 };
 
 const meta = {

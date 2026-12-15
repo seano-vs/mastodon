@@ -1,4 +1,5 @@
 import type { ApiEventJSON } from '@/mastodon/api_types/events';
+import { browserTimeZone, knownTimeZone } from '@/mastodon/utils/time_zones';
 
 /**
  * The event as it is edited in the compose form. Dates and times are kept
@@ -28,18 +29,6 @@ export type ComposeEventParams = Pick<
 };
 
 const HOUR = 60 * 60 * 1000;
-
-export const browserTimeZone = () =>
-  Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-const isKnownTimeZone = (timeZone: string) => {
-  try {
-    new Intl.DateTimeFormat(undefined, { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 const wallClockParts = (date: Date, timeZone: string) => {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -111,8 +100,9 @@ export function emptyComposeEvent(now = new Date()): ComposeEvent {
   };
 }
 
+// Either field, so that clearing one does not remove both
 export const hasEndTime = (event: ComposeEvent) =>
-  !!event.end_date && !!event.end_time;
+  !!event.end_date || !!event.end_time;
 
 /**
  * A suggested end, an hour after the start, for when one gets added
@@ -141,10 +131,7 @@ export function composeEventEndsBeforeStart(event: ComposeEvent) {
  * editing it elsewhere does not move it
  */
 export function composeEventFromApi(event: ApiEventJSON): ComposeEvent {
-  const timeZone =
-    event.time_zone && isKnownTimeZone(event.time_zone)
-      ? event.time_zone
-      : browserTimeZone();
+  const timeZone = knownTimeZone(event.time_zone) ?? browserTimeZone();
 
   const end = event.ends_at
     ? startsAtToInputs(event.ends_at, timeZone)
@@ -176,9 +163,22 @@ export function composeEventToParams(event: ComposeEvent): ComposeEventParams {
   };
 }
 
+const isDateTime = (date: string, time: string) =>
+  !Number.isNaN(Date.parse(`${date}T${time}Z`));
+
+const isWebLink = (value: string) => {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+};
+
 export function isComposeEventComplete(event: ComposeEvent) {
   return (
     event.name.trim().length > 0 &&
-    !Number.isNaN(Date.parse(`${event.date}T${event.time}Z`))
+    isDateTime(event.date, event.time) &&
+    (!hasEndTime(event) || isDateTime(event.end_date, event.end_time)) &&
+    (!event.online || !event.location || isWebLink(event.location))
   );
 }

@@ -172,7 +172,7 @@ class ActivityPub::Parser::StatusParser
   # their first attachment when it is not attached already
   def attachments
     attachments = as_array(@object['attachment'])
-    banner = ActivityPub::Parser::EventParser.new(@object).banner if event?
+    banner = event_parser.banner if event?
     return attachments if banner.nil? || attachments.any? { |attachment| attachment.is_a?(Hash) && url_to_href(attachment['url']) == banner['url'] }
 
     [banner, *attachments]
@@ -181,12 +181,16 @@ class ActivityPub::Parser::StatusParser
   def event?
     return @event if defined?(@event)
 
-    @event = ActivityPub::Parser::EventParser.new(@object).valid?
+    @event = event_parser.valid?
   end
 
-  # Event software commonly uses `summary` for a short description of the
-  # event rather than for a content warning, so it is only treated as one
-  # when the object is explicitly marked as sensitive
+  def event_attributes
+    event_parser.attributes if event?
+  end
+
+  # Event software uses `summary` for a short description rather than a
+  # content warning. Mobilizon's only repeats the date and place, so it is
+  # only shown when there is no `content`
   def event_description_summary?
     event? && !sensitive
   end
@@ -200,6 +204,10 @@ class ActivityPub::Parser::StatusParser
   end
 
   private
+
+  def event_parser
+    @event_parser ||= ActivityPub::Parser::EventParser.new(@object)
+  end
 
   def quote_subpolicy(subpolicy)
     flags = 0

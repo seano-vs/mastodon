@@ -41,6 +41,11 @@
     display: none;
   }
 
+  &.galleryWrapperFullWidth :global(.media-gallery) {
+    width: 100%;
+    max-height: none;
+  }
+
   &.galleryWrapperAspectForce {
     aspect-ratio: var(--aspect-ratio);
     max-height: var(--max-media-height-small);

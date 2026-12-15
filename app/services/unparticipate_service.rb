@@ -7,14 +7,21 @@ class UnparticipateService < BaseService
   # @param [Account] account
   # @param [Status] status
   def call(account, status)
-    participation = status.event&.participations&.find_by(account: account)
+    return unless status.with_event?
+
+    participation = status.event.participations.find_by(account: account)
     return if participation.nil?
 
     participation.destroy!
+    deliver(participation, status.account)
+  end
 
-    return unless status.account.activitypub?
+  private
+
+  def deliver(participation, organizer)
+    return unless organizer.activitypub? && organizer.inbox_url.present?
 
     json = serialize_payload(participation, ActivityPub::LeaveSerializer).to_json
-    ActivityPub::DeliveryWorker.perform_async(json, account.id, status.account.inbox_url)
+    ActivityPub::DeliveryWorker.perform_async(json, participation.account_id, organizer.inbox_url)
   end
 end

@@ -179,7 +179,7 @@ RSpec.describe ActivityPub::NoteSerializer do
 
       it 'uses it as the banner' do
         expect(subject['image']).to include(
-          'type' => 'Document',
+          'type' => 'Image',
           'url' => end_with(media.file.url(:original, false)),
           'name' => 'Volunteers at Bethesda Terrace'
         )
@@ -190,6 +190,10 @@ RSpec.describe ActivityPub::NoteSerializer do
 
         it 'names the banner after the event, which Mobilizon needs' do
           expect(subject['image']).to include('name' => 'Central Park cleanup')
+        end
+
+        it 'leaves the attachment itself without a description' do
+          expect(subject['attachment'].first['name']).to be_nil
         end
       end
     end

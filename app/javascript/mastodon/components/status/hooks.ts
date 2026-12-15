@@ -51,10 +51,12 @@ import {
 import { useAppSelector, useAppDispatch } from '@/mastodon/store';
 import type { AppDispatch } from '@/mastodon/store';
 import type { OnElementHandler } from '@/mastodon/utils/html';
+import { knownTimeZone } from '@/mastodon/utils/time_zones';
 
 import { FOCUS_TARGET } from '../navigation_focus_target';
 
 import { boostItemState, quoteItemState } from './boost_button_utils';
+import { eventDateFormat } from './event';
 import { useElementHandledLink } from './handled_link';
 import {
   StatusBookmarkActiveIcon,
@@ -488,8 +490,8 @@ export function useTextForScreenReader({
             {
               name: status.event.name,
               date: intl.formatDate(status.event.starts_at, {
-                dateStyle: 'full',
-                timeStyle: 'short',
+                ...eventDateFormat,
+                timeZone: knownTimeZone(status.event.time_zone),
               }),
             },
           )

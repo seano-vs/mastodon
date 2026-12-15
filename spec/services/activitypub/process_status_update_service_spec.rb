@@ -542,13 +542,13 @@ RSpec.describe ActivityPub::ProcessStatusUpdateService do
       context 'when only the event changes in an explicit update' do
         let(:payload) { event_payload.merge(updated: '2021-09-08T22:39:25Z') }
 
-        it 'updates the event without recording an edit' do
+        it 'updates the event and records the edit' do
           expect { subject.call(status, json, json) }
             .to change { status.event.reload.starts_at }.to('2026-12-12T15:30:00Z'.to_datetime)
             .and(change { status.event.reload.location }.to('Bethesda Terrace'))
 
-          expect(status.reload.edits).to be_empty
-          expect(status).to_not be_edited
+          expect(status.reload).to be_edited
+          expect(status.edits.ordered.map { |edit| edit.event.location }).to eq ['Central Park', 'Bethesda Terrace']
         end
       end
 

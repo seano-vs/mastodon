@@ -1,7 +1,7 @@
 import type { ApiEventJSON } from '@/mastodon/api_types/events';
+import { browserTimeZone } from '@/mastodon/utils/time_zones';
 
 import {
-  browserTimeZone,
   composeEventEndsBeforeStart,
   composeEventFromApi,
   composeEventToParams,
@@ -22,6 +22,7 @@ const apiEvent: ApiEventJSON = {
   online: false,
   cancelled: false,
   participants_count: null,
+  joinable: true,
 };
 
 const composeEvent: ComposeEvent = {
@@ -140,6 +141,7 @@ describe('composeEventFromApi', () => {
         ...event,
         // RSVPs are not edited with the event
         participants_count: undefined,
+        joinable: undefined,
         location: event.location ?? '',
       });
     });
@@ -196,5 +198,28 @@ describe('isComposeEventComplete', () => {
   test('requires a date and a time', () => {
     expect(isComposeEventComplete({ ...event, date: '' })).toBe(false);
     expect(isComposeEventComplete({ ...event, time: '' })).toBe(false);
+  });
+
+  test('requires both parts of an end, when there is one', () => {
+    expect(
+      isComposeEventComplete({
+        ...event,
+        end_date: '2026-12-31',
+        end_time: '',
+      }),
+    ).toBe(false);
+  });
+
+  test('requires the link of an online event to be a web link', () => {
+    const online = { ...event, online: true };
+
+    expect(isComposeEventComplete({ ...online, location: '' })).toBe(true);
+    expect(
+      isComposeEventComplete({
+        ...online,
+        location: 'https://meet.example.com',
+      }),
+    ).toBe(true);
+    expect(isComposeEventComplete({ ...online, location: 'meet' })).toBe(false);
   });
 });

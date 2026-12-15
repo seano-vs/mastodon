@@ -37,7 +37,7 @@ RSpec.describe PostStatusService do
       expect(status.event).to have_attributes(name: 'Central Park cleanup')
     end
 
-    it 'ignores the event when the feature is disabled, including for scheduled statuses being published' do
+    it 'ignores the event when the feature is disabled' do
       status = subject.call(account, text: 'Bring gloves!', event:)
 
       expect(status.event).to be_nil

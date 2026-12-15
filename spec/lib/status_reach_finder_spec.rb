@@ -74,6 +74,14 @@ RSpec.describe StatusReachFinder do
         it 'includes the inbox of the participant' do
           expect(subject.inboxes).to include 'https://foo.bar/inbox'
         end
+
+        context 'when the post is for followers only' do
+          let(:visibility) { :private }
+
+          it 'leaves out a participant who no longer follows' do
+            expect(subject.inboxes).to_not include 'https://foo.bar/inbox'
+          end
+        end
       end
 
       context 'when it has been replied to by a remote account' do

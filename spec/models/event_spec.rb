@@ -43,12 +43,20 @@ RSpec.describe Event do
       it { is_expected.to_not allow_value('javascript:alert(1)').for(:location) }
     end
 
-    context 'when the status also has a poll' do
-      subject { Fabricate.build(:event, status:) }
+  end
 
-      let(:status) { Fabricate.build(:status).tap { |status| status.poll = Fabricate.build(:poll, status:) } }
+  describe '#joinable?' do
+    let(:remote_status) { Fabricate.build(:status, uri: 'https://example.com/statuses/1') }
 
-      it { is_expected.to_not be_valid }
+    it 'takes RSVPs to local events unless they are cancelled' do
+      expect(Fabricate.build(:event)).to be_joinable
+      expect(Fabricate.build(:event, cancelled: true)).to_not be_joinable
+    end
+
+    it 'only sends RSVPs to remote events that take them without approval' do
+      expect(Fabricate.build(:event, status: remote_status, join_mode: 'free')).to be_joinable
+      expect(Fabricate.build(:event, status: remote_status, join_mode: 'restricted')).to_not be_joinable
+      expect(Fabricate.build(:event, status: remote_status, join_mode: nil)).to_not be_joinable
     end
   end
 
@@ -56,10 +64,11 @@ RSpec.describe Event do
     let(:event) { Fabricate(:event) }
 
     it 'clears the cached status when updated' do
-      Rails.cache.write("v3:statuses/#{event.status_id}", 'cached')
+      keys = ["v3:statuses/#{event.status_id}", "statuses/show:v3:statuses/#{event.status_id}", "fan-out/#{event.status_id}"]
+      keys.each { |key| Rails.cache.write(key, 'cached') }
 
       expect { event.update!(name: 'Prospect Park cleanup') }
-        .to change { Rails.cache.read("v3:statuses/#{event.status_id}") }.to(nil)
+        .to change { keys.filter_map { |key| Rails.cache.read(key) } }.to([])
     end
   end
 

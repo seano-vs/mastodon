@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe REST::EventSerializer do
-  subject { serialized_record_json(event, described_class) }
+  subject { serialized_record_json(event, described_class, options: { scope: nil, scope_name: :current_user }) }
 
   let(:event) { Fabricate(:event, starts_at: '2026-12-05T15:30:00Z') }
 
@@ -16,7 +16,8 @@ RSpec.describe REST::EventSerializer do
       'location' => 'Central Park',
       'online' => false,
       'cancelled' => false,
-      'participants_count' => 0
+      'participants_count' => 0,
+      'joinable' => true
     )
   end
 
@@ -25,6 +26,14 @@ RSpec.describe REST::EventSerializer do
 
     it 'hides the RSVP count, as we only see some of them' do
       expect(subject['participants_count']).to be_nil
+    end
+  end
+
+  context 'when the event is remote and needs approval to join' do
+    let(:event) { Fabricate(:event, join_mode: 'restricted', status: Fabricate(:status, account: Fabricate(:account, domain: 'example.com'), uri: 'https://example.com/statuses/1')) }
+
+    it 'takes no RSVPs from us, as we cannot show one waiting for approval' do
+      expect(subject['joinable']).to be false
     end
   end
 

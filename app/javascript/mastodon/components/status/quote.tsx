@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedDate, FormattedMessage, useIntl } from 'react-intl';
 
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
@@ -34,6 +34,7 @@ import {
   selectStatusLoadingState,
 } from '@/mastodon/selectors/statuses';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
+import { knownTimeZone } from '@/mastodon/utils/time_zones';
 
 import { Avatar } from '../avatar';
 import { Button } from '../button';
@@ -299,6 +300,26 @@ const QuotedStatusBody: React.FC<{
             defaultMessage='Poll {sep} {isOpen, select, open {Accepting responses} other {Closed}}'
             values={{
               isOpen: poll.expired ? 'closed' : 'open',
+              sep: <>&bull;</>,
+            }}
+          />
+        </div>
+      )}
+
+      {status.event && (
+        <div className={classes.spoiler}>
+          <FormattedMessage
+            id='compose.quote.event'
+            defaultMessage='Event {sep} {name}, {date}'
+            values={{
+              name: status.event.name,
+              date: (
+                <FormattedDate
+                  value={status.event.starts_at}
+                  dateStyle='medium'
+                  timeZone={knownTimeZone(status.event.time_zone)}
+                />
+              ),
               sep: <>&bull;</>,
             }}
           />

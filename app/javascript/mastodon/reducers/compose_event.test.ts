@@ -1,3 +1,4 @@
+import { configureStore } from '@reduxjs/toolkit';
 import { fromJS } from 'immutable';
 
 import {
@@ -7,11 +8,11 @@ import {
 import {
   addComposeEvent,
   changeComposeEvent,
-  removeComposeEvent,
 } from '@/mastodon/actions/compose_typed';
-import { store } from '@/mastodon/store';
+import { defaultMiddleware } from '@/mastodon/store/store';
 
 import { composeReducer } from './compose';
+import { rootReducer } from './index';
 import { selectComposerIsChanged, submitComposer } from './slices/composer';
 
 const initialState = composeReducer(undefined, { type: '@@INIT' });
@@ -98,8 +99,17 @@ describe('compose reducer with events', () => {
 });
 
 describe('composer with events', () => {
-  afterEach(() => {
-    store.dispatch(removeComposeEvent());
+  const createStore = () =>
+    configureStore({
+      reducer: rootReducer,
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware(defaultMiddleware),
+    });
+
+  let store: ReturnType<typeof createStore>;
+
+  beforeEach(() => {
+    store = createStore();
   });
 
   it('counts an event as an unsaved change', () => {

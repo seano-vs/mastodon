@@ -4,14 +4,19 @@
 .event {
   --event-accent: var(--color-text-brand);
 
-  // Opaque, so the folded flap hides what's under it
-  --event-tint: color-mix(
-    in srgb,
-    var(--event-accent) 30%,
-    var(--color-bg-primary)
-  );
+  // Opaque, so the folded flap hides what's under it. Untinted where
+  // color-mix() is not supported
+  --event-tint: var(--color-bg-primary);
   --event-stroke: 2px;
   --event-fold: 24px;
+
+  @supports (color: color-mix(in srgb, red, blue)) {
+    --event-tint: color-mix(
+      in srgb,
+      var(--event-accent) 30%,
+      var(--color-bg-primary)
+    );
+  }
 
   position: relative;
 
@@ -78,21 +83,8 @@
   fill: var(--event-tint);
 }
 
-// Show the whole image at full width. The doubled class outranks the media
-// wrapper's own height limit
 .banner {
   padding: var(--space-3) var(--space-3) 0;
-}
-
-.banner.banner > div > div {
-  width: 100%;
-  max-height: none;
-  aspect-ratio: auto;
-}
-
-.banner.banner :global(.media-gallery) {
-  width: 100%;
-  max-height: none;
 }
 
 .page {
@@ -187,6 +179,10 @@
   &:hover,
   &:focus-visible {
     background: var(--color-bg-brand-softest);
+  }
+
+  &:disabled {
+    cursor: wait;
   }
 }
 

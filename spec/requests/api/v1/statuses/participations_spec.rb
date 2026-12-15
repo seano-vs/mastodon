@@ -25,7 +25,7 @@ RSpec.describe 'Participations', feature: :outgoing_events do
 
     context 'when the event is remote' do
       let(:organizer) { Fabricate(:account, domain: 'example.com', protocol: :activitypub, inbox_url: 'https://example.com/inbox') }
-      let(:event) { Fabricate(:event, status: Fabricate(:status, account: organizer, uri: 'https://example.com/statuses/1')) }
+      let(:event) { Fabricate(:event, join_mode: 'free', status: Fabricate(:status, account: organizer, uri: 'https://example.com/statuses/1')) }
 
       it 'sends a Join to the organizer', :aggregate_failures do
         expect { subject }
@@ -33,6 +33,25 @@ RSpec.describe 'Participations', feature: :outgoing_events do
           .with(match_json_values(type: 'Join', object: 'https://example.com/statuses/1'), user.account.id, organizer.inbox_url)
 
         expect(response.parsed_body[:event]).to include(participating: true, participants_count: nil)
+      end
+    end
+
+    context 'when the remote event needs approval to join' do
+      let(:event) { Fabricate(:event, join_mode: 'restricted', status: Fabricate(:status, account: Fabricate(:account, domain: 'example.com'), uri: 'https://example.com/statuses/1')) }
+
+      it 'refuses the RSVP' do
+        subject
+
+        expect(response).to have_http_status(422)
+      end
+    end
+
+    context 'when already going' do
+      before { event.participations.create!(account: user.account) }
+
+      it 'keeps the one RSVP' do
+        expect { subject }.to_not(change { event.participations.count })
+        expect(response).to have_http_status(200)
       end
     end
 
@@ -49,10 +68,10 @@ RSpec.describe 'Participations', feature: :outgoing_events do
     context 'when the post has no event' do
       let(:status) { Fabricate(:status) }
 
-      it 'refuses the RSVP' do
+      it 'returns http not found' do
         subject
 
-        expect(response).to have_http_status(422)
+        expect(response).to have_http_status(404)
       end
     end
 
@@ -71,7 +90,7 @@ RSpec.describe 'Participations', feature: :outgoing_events do
     subject { post "/api/v1/statuses/#{status.id}/unparticipate", headers: headers }
 
     let(:organizer) { Fabricate(:account, domain: 'example.com', protocol: :activitypub, inbox_url: 'https://example.com/inbox') }
-    let(:event) { Fabricate(:event, status: Fabricate(:status, account: organizer, uri: 'https://example.com/statuses/1')) }
+    let(:event) { Fabricate(:event, join_mode: 'free', status: Fabricate(:status, account: organizer, uri: 'https://example.com/statuses/1')) }
 
     before { ParticipateService.new.call(user.account, status) }
 
@@ -81,6 +100,16 @@ RSpec.describe 'Participations', feature: :outgoing_events do
         .with(match_json_values(type: 'Leave', object: 'https://example.com/statuses/1'), user.account.id, organizer.inbox_url)
 
       expect(response.parsed_body[:event]).to include(participating: false)
+    end
+
+    context 'when the post has no event' do
+      subject { post "/api/v1/statuses/#{Fabricate(:status).id}/unparticipate", headers: headers }
+
+      it 'returns http not found' do
+        subject
+
+        expect(response).to have_http_status(404)
+      end
     end
   end
 end
