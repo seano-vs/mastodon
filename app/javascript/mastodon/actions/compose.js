@@ -6,7 +6,7 @@ import { throttle } from 'lodash';
 import api from '@/mastodon/api';
 import { browserHistory } from '@/mastodon/components/router';
 import { countableText } from '@/mastodon/features/compose/util/counter';
-import { composeEventEndsBeforeStart, composeEventToParams, isComposeEventComplete } from '@/mastodon/features/compose/util/event';
+import { composeEventToParams } from '@/mastodon/features/compose/util/event';
 import { tagHistory } from '@/mastodon/settings';
 import { emojiMartSearch } from '@/mastodon/features/emoji/picker';
 
@@ -91,8 +91,6 @@ const messages = defineMessages({
   published: { id: 'compose.published.body', defaultMessage: 'Post published.' },
   saved: { id: 'compose.saved.body', defaultMessage: 'Post saved.' },
   blankPostError: { id: 'compose.error.blank_post', defaultMessage: 'Post can\'t be blank.' },
-  incompleteEventError: { id: 'compose.error.incomplete_event', defaultMessage: 'Events need a title, a date and a time.' },
-  eventEndsBeforeStartError: { id: 'compose.error.event_ends_before_start', defaultMessage: 'Events need to end after they start.' },
   messagePublished: { id: 'compose.message.published.body', defaultMessage: 'Message sent' },
   messageSaved: { id: 'compose.message.saved.body', defaultMessage: 'Message saved' },
 });
@@ -190,22 +188,6 @@ export function submitCompose(successCallback) {
 
     const fulltext = `${spoiler_text ?? ''}${countableText(statusText ?? '')}`;
     const hasText = fulltext.trim().length > 0;
-
-    if (event && !isComposeEventComplete(event)) {
-      dispatch(showAlert({
-        message: messages.incompleteEventError,
-      }));
-
-      return;
-    }
-
-    if (event && composeEventEndsBeforeStart(event)) {
-      dispatch(showAlert({
-        message: messages.eventEndsBeforeStartError,
-      }));
-
-      return;
-    }
 
     if (!(hasText || media.size !== 0 || event || (hasQuote && spoiler_text?.length))) {
       dispatch(showAlert({

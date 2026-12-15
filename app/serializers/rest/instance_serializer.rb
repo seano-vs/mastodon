@@ -57,7 +57,7 @@ class REST::InstanceSerializer < ActiveModel::Serializer
   end
 
   def configuration
-    {
+    configuration = {
       urls: {
         streaming: Rails.configuration.x.streaming_api_base_url,
         status: object.status_page_url,
@@ -131,16 +131,16 @@ class REST::InstanceSerializer < ActiveModel::Serializer
         max_name_length: Collection::NAME_LENGTH_LOCAL_LIMIT,
         max_description_length: Collection::DESCRIPTION_LENGTH_LOCAL_LIMIT,
       },
-    }.tap do |configuration|
-      configuration[:events] = events_configuration if Mastodon::Feature.outgoing_events_enabled?
-    end
-  end
-
-  def events_configuration
-    {
-      max_name_length: Event::NAME_LENGTH_LOCAL_LIMIT,
-      max_location_length: Event::LOCATION_LENGTH_LOCAL_LIMIT,
     }
+
+    if Mastodon::Feature.outgoing_events_enabled?
+      configuration[:events] = {
+        max_name_length: Event::NAME_LENGTH_LOCAL_LIMIT,
+        max_location_length: Event::LOCATION_LENGTH_LOCAL_LIMIT,
+      }
+    end
+
+    configuration
   end
 
   def registrations

@@ -124,9 +124,12 @@ class Api::V1::StatusesController < Api::BaseController
   end
 
   # Strong parameters would silently turn a malformed event into none, which
-  # would remove the event when editing
+  # would remove the event when editing. Only `null` or `''` removes it
   def check_event_param
-    raise Mastodon::ValidationError, I18n.t('events.errors.invalid') unless params[:event].blank? || params[:event].is_a?(ActionController::Parameters)
+    event = params[:event]
+    return if event.is_a?(ActionController::Parameters) ? status_params[:event].present? : event.blank?
+
+    raise Mastodon::ValidationError, I18n.t('events.errors.invalid')
   end
 
   def check_statuses_limit

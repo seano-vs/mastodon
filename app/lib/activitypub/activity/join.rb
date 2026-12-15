@@ -14,7 +14,7 @@ class ActivityPub::Activity::Join < ActivityPub::Activity
     json = if status.event.joinable?
              serialize_payload(participate!(status.event), ActivityPub::AcceptJoinSerializer)
            else
-             serialize_payload(status, ActivityPub::IgnoreJoinSerializer, join_uri: @json['id'])
+             serialize_payload(EventParticipation.new(event: status.event, account: @account, uri: @json['id']), ActivityPub::IgnoreJoinSerializer)
            end
 
     ActivityPub::DeliveryWorker.perform_async(json.to_json, status.account_id, @account.inbox_url)
@@ -25,8 +25,10 @@ class ActivityPub::Activity::Join < ActivityPub::Activity
   # A repeated `Join` takes over the old one's ID, as the sender will look for
   # it in our `Accept`
   def participate!(event)
-    participation = event.participations.find_or_initialize_by(account: @account)
-    participation.update!(uri: @json['id'])
-    participation
+    with_redis_lock("join:#{event.id}:#{@account.id}") do
+      participation = event.participations.find_or_initialize_by(account: @account)
+      participation.update!(uri: @json['id'])
+      participation
+    end
   end
 end

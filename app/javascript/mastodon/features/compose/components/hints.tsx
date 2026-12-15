@@ -88,6 +88,28 @@ export const ComposeHints = (props: React.ComponentPropsWithRef<'div'>) => {
     );
   }
 
+  if (publishErrors.includes('event-incomplete')) {
+    messages.push(
+      <ComposerError key='event-incomplete'>
+        <FormattedMessage
+          id='compose.hints.event_incomplete'
+          defaultMessage='Events need a title, a date and a time, and links to online events need to start with https://'
+        />
+      </ComposerError>,
+    );
+  }
+
+  if (publishErrors.includes('event-ends-before-start')) {
+    messages.push(
+      <ComposerError key='event-ends-before-start'>
+        <FormattedMessage
+          id='compose.hints.event_ends_before_start'
+          defaultMessage='Events need to end after they start'
+        />
+      </ComposerError>,
+    );
+  }
+
   if (replyFollowersHandle) {
     messages.push(
       defaultWrapper(

@@ -28,6 +28,7 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
 
   # Polls and events cannot be combined, so they share `endTime`
   attribute :end_time, if: :end_time?
+  attribute :display_end_time, if: :open_ended_event?
   attribute :closed, if: :poll_and_expired?
 
   attribute :voters_count, if: :poll_and_voters_count?
@@ -208,11 +209,27 @@ class ActivityPub::NoteSerializer < ActivityPub::Serializer
   end
 
   def end_time
-    object.preloadable_poll ? closed : object.event.ends_at.iso8601
+    return closed if object.preloadable_poll
+
+    (object.event.ends_at || open_ended_event_end).iso8601
   end
 
   def end_time?
-    poll_and_expires? || object.event&.ends_at.present?
+    poll_and_expires? || event?
+  end
+
+  def display_end_time
+    false
+  end
+
+  def open_ended_event?
+    event? && object.event.ends_at.nil?
+  end
+
+  # FEP-8a8e requires an end time even for open-ended events, which are taken
+  # to end with the day they start on
+  def open_ended_event_end
+    object.event.starts_at.in_time_zone(object.event.time_zone || 'UTC').end_of_day
   end
 
   def voters_count

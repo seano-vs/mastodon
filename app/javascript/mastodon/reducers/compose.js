@@ -418,7 +418,8 @@ export const composeReducer = (state = initialState, action) => {
       return options.set(index, text);
     })
   } else if (addComposeEvent.match(action)) {
-    return state.set('event', emptyComposeEvent());
+    // Posts cannot have both a poll and an event
+    return state.get('poll') ? state : state.set('event', emptyComposeEvent());
   } else if (removeComposeEvent.match(action)) {
     return state.set('event', null);
   } else if (changeComposeEvent.match(action)) {
@@ -677,7 +678,7 @@ export const composeReducer = (state = initialState, action) => {
       }
     });
   case COMPOSE_POLL_ADD:
-    return state.set('poll', initialPoll);
+    return state.get('event') ? state : state.set('poll', initialPoll);
   case COMPOSE_POLL_REMOVE:
     return state.set('poll', null);
   case COMPOSE_POLL_OPTION_CHANGE:

@@ -20,9 +20,9 @@
 - [FEP-8a8e: A common approach to using the Event object type](https://codeberg.org/fediverse/fep/src/branch/main/fep/8a8e/fep-8a8e.md):
   - `Event` objects with a `name` and a `startTime` are shown as events, with their `endTime` (unless `displayEndTime` is false), `timezone`, first usable `location` (a `Place`, or a `VirtualLocation` or Mobilizon's `isOnline` for online events), banner `image`, `joinMode`, and cancellation (`eventStatus` of `EventCancelled`, or Mobilizon's `status` of `CANCELLED`). Other `Event` objects are converted to a link like other unsupported types.
   - Their `summary` is only shown when there is no `content`, and is not treated as a content warning unless the object is `sensitive`.
-  - With the experimental `outgoing_events` feature, posts with an event are sent as `Event` objects with the same properties, the post's first image as `image`, and a `joinMode` of `free`. Software without `Event` support may only show the event's `name` and a link.
-  - Changes to an event are edits of its post, and are also delivered to everyone going to it, including when the event is removed.
-  - RSVPs are `Join` activities. We only send them to events with a `joinMode` of `free`, and withdraw them with `Leave`; an `Ignore` or `Reject` of our `Join` withdraws it too. We answer a `Join` to a local event with an `Accept`, or an `Ignore` if it is cancelled, and a `Leave` or an `Undo` of the `Join` withdraws it.
+  - With the experimental `outgoing_events` feature, posts with an event are sent as `Event` objects with the same properties, the post's first image as `image`, and a `joinMode` of `free`. Open-ended events get an `endTime` at the end of the day they start on, with `displayEndTime` set to false. Software without `Event` support may only show the event's `name` and a link.
+  - Changes to an event are edits of its post, and are only applied from an `Update` with a newer `updated`. They are also delivered to everyone going to it, including when the event is removed.
+  - RSVPs are `Join` activities. We only send them to events with a `joinMode` of `free`, and withdraw them with `Leave`; an `Ignore` or `Reject` of our `Join` withdraws it too. We answer a `Join` to a local event with an `Accept`, or an `Ignore` if it takes none, and a `Leave` or an `Undo` of the `Join` withdraws it.
 
 ## ActivityPub in Mastodon
 

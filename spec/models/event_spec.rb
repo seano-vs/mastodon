@@ -27,6 +27,7 @@ RSpec.describe Event do
     end
 
     it { is_expected.to_not allow_value(DateTime.new(10_000, 1, 1)).for(:starts_at) }
+    it { is_expected.to_not allow_value(DateTime.new(10_000, 1, 1)).for(:ends_at) }
     it { is_expected.to allow_value(nil).for(:ends_at) }
 
     it 'requires the end time to be after the start time' do

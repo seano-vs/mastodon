@@ -12,8 +12,14 @@ class ActivityPub::Parser::EventParser
     @json = json
   end
 
+  # An invalid event is converted to a link like other unsupported types,
+  # rather than dropping the post. Its status does not exist yet
   def valid?
-    equals_or_includes?(@json['type'], 'Event') && name.present? && starts_at.present?
+    return false unless equals_or_includes?(@json['type'], 'Event')
+
+    event = Event.new(attributes)
+    event.validate
+    event.errors.attribute_names.excluding(:status).empty?
   end
 
   def attributes
@@ -84,12 +90,12 @@ class ActivityPub::Parser::EventParser
 
   private
 
+  # A time without an offset is in the event's time zone
   def parse_time(value)
     return unless value.is_a?(String)
 
-    datetime = value.to_datetime
-    # Same range as `Event`, so a post is never dropped for an invalid event
-    datetime if datetime.present? && (1..9999).cover?(datetime.year)
+    zone = ActiveSupport::TimeZone[time_zone.to_s] if Date._iso8601(value)[:offset].nil?
+    zone ? zone.iso8601(value) : value.to_datetime
   rescue ArgumentError
     nil
   end
@@ -128,12 +134,12 @@ class ActivityPub::Parser::EventParser
     links.filter_map { |link| http_url(link['href']) }.first
   end
 
-  # Same rules as the `URLValidator` on `Event#location`
+  # Same rules as the `URLValidator` on `Event#location`, so that an unusable
+  # link only loses the link. A cut off link would lead somewhere else
   def http_url(value)
-    return unless value.is_a?(String) && value.start_with?('https://', 'http://')
+    return unless value.is_a?(String) && value.start_with?('https://', 'http://') && value.length <= Event::LOCATION_LENGTH_HARD_LIMIT
 
-    url = value[0, Event::LOCATION_LENGTH_HARD_LIMIT]
-    url if Addressable::URI.parse(url).host.present?
+    value if Addressable::URI.parse(value).host.present?
   rescue Addressable::URI::InvalidURIError
     nil
   end

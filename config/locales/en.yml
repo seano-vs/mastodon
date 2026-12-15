@@ -1891,12 +1891,14 @@ en:
     go_home: Go home
     noscript_html: To use the Mastodon web application, please enable JavaScript. Alternatively, try one of the <a href="%{apps_path}">native apps</a> for Mastodon for your platform.
   events:
-    cancelled: Cancelled
+    cancelled_title: "%{name} (Cancelled)"
     errors:
       invalid: The event details are invalid
       not_joinable: This event is not taking RSVPs
       poll_conflict: A post cannot have both an event and a poll
     online: Online
+    time_range: "%{starts_at} – %{ends_at}"
+    time_with_zone: "%{time} %{zone}"
   existing_username_validator:
     not_found: could not find a local user with that username
     not_found_multiple: could not find %{usernames}

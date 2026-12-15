@@ -77,15 +77,12 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     with_redis_lock("create:#{@uri}") do
       update_interaction_policies!
       update_poll!(allow_significant_changes: false)
-      # Removing only the event is not an edit, so it arrives without a newer
-      # `updated`; only an object that is still an `Event` keeps its event
-      update_event!(allow_removal: !equals_or_includes?(@json['type'], 'Event'))
       queue_poll_notifications!
       update_quote_approval!
       update_counts!
     end
 
-    broadcast_updates! if @status.quote&.state_previously_changed? || @event_changed
+    broadcast_updates! if @status.quote&.state_previously_changed?
   end
 
   def update_interaction_policies!
@@ -184,11 +181,8 @@ class ActivityPub::ProcessStatusUpdateService < BaseService
     end
   end
 
-  def update_event!(allow_removal: true)
-    attributes = @status_parser.event_attributes
-    return if attributes.nil? && !allow_removal
-
-    @event_changed = @status.apply_event!(attributes)
+  def update_event!
+    @event_changed = @status.apply_event!(@status_parser.event_attributes)
   end
 
   def update_immediate_attributes!

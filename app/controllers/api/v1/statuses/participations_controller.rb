@@ -4,6 +4,8 @@ class Api::V1::Statuses::ParticipationsController < Api::V1::Statuses::BaseContr
   before_action -> { doorkeeper_authorize! :write, :'write:statuses' }
   before_action :require_user!
   before_action :require_outgoing_events!
+  skip_before_action :set_status, only: :destroy
+  before_action :set_participated_status, only: :destroy
   before_action :require_event!
 
   def create
@@ -17,6 +19,14 @@ class Api::V1::Statuses::ParticipationsController < Api::V1::Statuses::BaseContr
   end
 
   private
+
+  # Like unfavouriting, this works on posts that are no longer visible
+  def set_participated_status
+    @status = Status.find(params[:status_id])
+    authorize @status, :show? unless @status.event&.participating?(current_account)
+  rescue ActiveRecord::RecordNotFound, Mastodon::NotPermittedError
+    not_found
+  end
 
   def render_status
     @status.event.reload

@@ -61,7 +61,7 @@ RSpec.describe ActivityPub::Activity::Join do
       it 'answers with an Ignore activity' do
         expect { subject.perform }
           .to enqueue_sidekiq_job(ActivityPub::DeliveryWorker)
-          .with(match_json_values(type: 'Ignore', object: 'https://example.com/joins/1'), status.account_id, sender.inbox_url)
+          .with(match_json_values(type: 'Ignore', object: include(id: 'https://example.com/joins/1')), status.account_id, sender.inbox_url)
       end
     end
 
@@ -92,6 +92,29 @@ RSpec.describe ActivityPub::Activity::Join do
       it 'does not answer' do
         expect { subject.perform }
           .to_not enqueue_sidekiq_job(ActivityPub::DeliveryWorker)
+      end
+    end
+
+    context 'when the activity ID is on another host than the sender' do
+      let(:json) { super().merge('id' => 'https://other.example/joins/1') }
+
+      before { Fabricate(:event, status: status) }
+
+      it 'does not answer' do
+        expect { subject.perform }
+          .to_not enqueue_sidekiq_job(ActivityPub::DeliveryWorker)
+      end
+    end
+
+    context 'when the object is a remote event' do
+      let(:status) { Fabricate(:status, account: Fabricate(:account, domain: 'other.example'), uri: 'https://other.example/statuses/1') }
+      let!(:event) { Fabricate(:event, status: status, join_mode: 'free') }
+
+      it 'neither records nor answers it', :aggregate_failures do
+        expect { subject.perform }
+          .to_not enqueue_sidekiq_job(ActivityPub::DeliveryWorker)
+
+        expect(event.reload.participants_count).to eq 0
       end
     end
 

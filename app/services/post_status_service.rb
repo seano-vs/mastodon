@@ -42,7 +42,7 @@ class PostStatusService < BaseService
   # @option [String] :language
   # @option [String] :scheduled_at
   # @option [Hash] :poll Optional poll to attach
-  # @option [Hash] :event Optional event to attach (name, starts_at, time_zone, location)
+  # @option [Hash] :event Optional event to attach (name, starts_at, ends_at, time_zone, location, online)
   # @option [Enumerable] :media_ids Optional array of media IDs to attach
   # @option [Doorkeeper::Application] :application
   # @option [String] :idempotency Optional idempotency key

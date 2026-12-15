@@ -175,7 +175,7 @@ export const StatusEvent: React.FC<{
             <a
               className={classes.addToCalendar}
               href={calendarHref}
-              download='event.ics'
+              download={`${event.name}.ics`}
             >
               <Icon id='calendar-plus' icon={CalendarPlusIcon} aria-hidden />
               <FormattedMessage

@@ -29,6 +29,10 @@ const renderEvent = (
   );
 
 describe('<StatusEvent />', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('shows the title and location', () => {
     renderEvent();
 
@@ -51,21 +55,29 @@ describe('<StatusEvent />', () => {
     renderEvent();
 
     expect(screen.getByRole('time').textContent).toMatch(/your time/);
-    vi.restoreAllMocks();
   });
 
   it("falls back to the reader's time zone when the event has none", () => {
     renderEvent({ time_zone: null });
 
+    const localTime = new Intl.DateTimeFormat('en', {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(event.starts_at));
+
+    expect(screen.getByRole('time').textContent).toContain(localTime);
     expect(screen.getByRole('time').textContent).not.toMatch(/your time/);
   });
 
-  it('offers a calendar file', () => {
+  it('offers a calendar file, named after the event', () => {
     renderEvent();
 
-    expect(
-      screen.getByRole('link', { name: 'Add to calendar' }),
-    ).toHaveProperty('href', expect.stringMatching(/^data:text\/calendar/));
+    const link = screen.getByRole('link', { name: 'Add to calendar' });
+    expect(link.getAttribute('download')).toBe(`${event.name}.ics`);
+    expect(link).toHaveProperty(
+      'href',
+      expect.stringMatching(/^data:text\/calendar/),
+    );
   });
 
   it('shows a time range when there is an end time', () => {

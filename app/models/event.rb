@@ -39,11 +39,11 @@ class Event < ApplicationRecord
   validates :location, length: { maximum: LOCATION_LENGTH_HARD_LIMIT }, unless: :local?
   validates :ends_at, comparison: { greater_than: :starts_at }, allow_nil: true, if: :starts_at
   validates :location, url: true, if: -> { online? && location.present? }
-  validate :validate_starts_at_range
+  validate :validate_years
 
   after_commit :reset_parent_cache
 
-  delegate :local?, to: :status
+  delegate :local?, to: :status, allow_nil: true
 
   # We only send RSVPs that are accepted without approval, as we have no way
   # to show one waiting for it
@@ -65,7 +65,11 @@ class Event < ApplicationRecord
 
   private
 
-  def validate_starts_at_range
-    errors.add(:starts_at, :invalid) if starts_at.present? && !(1..9999).cover?(starts_at.year)
+  # Years that iCalendar and ISO 8601 can represent
+  def validate_years
+    %i(starts_at ends_at).each do |attribute|
+      value = public_send(attribute)
+      errors.add(attribute, :invalid) if value.present? && !(1..9999).cover?(value.year)
+    end
   end
 end

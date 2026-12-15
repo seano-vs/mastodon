@@ -139,8 +139,10 @@ RSpec.describe ActivityPub::NoteSerializer do
         'location' => { 'type' => 'Place', 'name' => 'Central Park' },
         'eventStatus' => 'EventScheduled',
         'joinMode' => 'free',
+        'endTime' => event.starts_at.in_time_zone('America/New_York').end_of_day.iso8601,
+        'displayEndTime' => false,
       })
-      expect(subject).to_not include('endTime', 'image')
+      expect(subject).to_not include('image')
     end
 
     context 'with an end time, cancelled' do
@@ -151,6 +153,7 @@ RSpec.describe ActivityPub::NoteSerializer do
           'endTime' => event.ends_at.iso8601,
           'eventStatus' => 'EventCancelled',
         })
+        expect(subject).to_not include('displayEndTime')
       end
     end
 

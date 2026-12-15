@@ -225,6 +225,29 @@ RSpec.describe ActivityPub::Parser::EventParser do
     it { is_expected.to_not be_valid }
   end
 
+  context 'with an end time outside of the supported range' do
+    let(:json) { super().merge('endTime' => '10000-01-01T00:00:00Z') }
+
+    it { is_expected.to_not be_valid }
+  end
+
+  context 'with a start time without an offset' do
+    let(:json) { super().merge('startTime' => '2026-12-31T18:00:00') }
+
+    it 'reads it in the event\'s time zone' do
+      expect(subject.starts_at).to eq '2026-12-31T23:00:00Z'.to_datetime
+    end
+  end
+
+  context 'with a link over the hard limit' do
+    let(:json) { super().merge('location' => { 'type' => 'VirtualLocation', 'url' => "https://meet.example.com/#{'a' * 3000}" }) }
+
+    it 'ignores it rather than cutting it off' do
+      expect(subject).to be_valid
+      expect(subject.location).to be_nil
+    end
+  end
+
   context 'with a name that is not a string' do
     let(:json) { super().merge('name' => { 'en' => 'Central Park cleanup' }) }
 

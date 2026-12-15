@@ -526,6 +526,22 @@ RSpec.describe Status do
     end
   end
 
+  describe '#apply_event!' do
+    let(:status) { Fabricate(:status) }
+    let(:attributes) { { name: 'Central Park cleanup', starts_at: 3.days.from_now.change(usec: 0) } }
+
+    it 'adds, changes and removes the event, saying whether anything changed', :aggregate_failures do
+      expect(status.apply_event!(attributes)).to be true
+      expect(status.apply_event!(attributes)).to be false
+      expect(status.apply_event!(attributes.merge(name: 'Rockaway Beach cleanup'))).to be true
+      expect(status.event.name).to eq 'Rockaway Beach cleanup'
+
+      expect(status.apply_event!(nil)).to be true
+      expect(status.event).to be_nil
+      expect(status.apply_event!(nil)).to be false
+    end
+  end
+
   describe 'Callbacks' do
     describe 'Stripping content when required' do
       context 'with a remote account' do

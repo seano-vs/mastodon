@@ -59,11 +59,11 @@ export function eventToICalendar(
     `DTSTART:${formatDateTime(event.starts_at)}`,
     ...(event.ends_at ? [`DTEND:${formatDateTime(event.ends_at)}`] : []),
     `SUMMARY:${escapeText(event.name)}`,
-    ...(event.cancelled ? ['STATUS:CANCELLED'] : []),
     ...(event.location ? [`LOCATION:${escapeText(event.location)}`] : []),
     `URL:${stripControlCharacters(url)}`,
     'END:VEVENT',
     'END:VCALENDAR',
+    '',
   ]
     .map(foldLine)
     .join('\r\n');

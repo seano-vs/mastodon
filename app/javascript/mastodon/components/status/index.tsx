@@ -118,9 +118,11 @@ export const Status: React.FC<StatusProps> = ({
     !!status?.event &&
     (status.event.joinable || participating);
   const [rsvpPending, setRsvpPending] = useState(false);
-  // An event's image goes at the top of its card
+  // An event's only image goes at the top of its card, as its banner
   const mediaInEvent =
-    !!status?.event && status.media_attachments[0]?.type === 'image';
+    !!status?.event &&
+    status.media_attachments.length === 1 &&
+    status.media_attachments[0]?.type === 'image';
   const handleToggleRsvp = useCallback(() => {
     if (statusId) {
       setRsvpPending(true);

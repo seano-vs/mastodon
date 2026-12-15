@@ -710,6 +710,17 @@ RSpec.describe '/api/v1/statuses' do
           end
         end
 
+        context 'with an event of unknown fields' do
+          let(:params) { { status: status.text, event: { title: 'Rockaway Beach cleanup' } } }
+
+          it 'returns an error and keeps the event' do
+            subject
+
+            expect(response).to have_http_status(422)
+            expect(Event.exists?(event.id)).to be true
+          end
+        end
+
         context 'when the event is left out' do
           let(:params) { { status: 'Updated text' } }
 

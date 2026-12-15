@@ -37,6 +37,7 @@ describe('eventToICalendar', () => {
       'URL:https://example.com/@alice/1',
       'END:VEVENT',
       'END:VCALENDAR',
+      '',
     ]);
   });
 
@@ -75,14 +76,13 @@ describe('eventToICalendar', () => {
     ]);
   });
 
-  test('includes the end time and cancellation', () => {
+  test('includes the end time', () => {
     const lines = eventToICalendar(
-      { ...event, ends_at: '2026-12-05T18:30:00.000Z', cancelled: true },
+      { ...event, ends_at: '2026-12-05T18:30:00.000Z' },
       ids,
     ).split('\r\n');
 
     expect(lines).toContain('DTEND:20261205T183000Z');
-    expect(lines).toContain('STATUS:CANCELLED');
   });
 
   test('leaves out a missing location', () => {

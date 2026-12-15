@@ -496,6 +496,10 @@ export function useTextForScreenReader({
             },
           )
         : undefined,
+      // Links to online events are left out, as they read badly
+      status.event && !status.hidden && !status.event.online
+        ? (status.event.location ?? undefined)
+        : undefined,
       status.quote
         ? intl.formatMessage(screenReaderMessages.contains_quote)
         : undefined,

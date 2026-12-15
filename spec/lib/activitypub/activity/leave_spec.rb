@@ -25,5 +25,14 @@ RSpec.describe ActivityPub::Activity::Leave do
       expect { subject.perform }
         .to change { event.reload.participants_count }.from(1).to(0)
     end
+
+    context 'when sent by someone else' do
+      subject { described_class.new(json, Fabricate(:account, domain: 'example.com')) }
+
+      it 'keeps the RSVP' do
+        expect { subject.perform }
+          .to_not(change { event.reload.participants_count })
+      end
+    end
   end
 end

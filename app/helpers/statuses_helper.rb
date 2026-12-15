@@ -51,7 +51,7 @@ module StatusesHelper
   end
 
   def event_title(event)
-    event.cancelled? ? "#{event.name} (#{t('events.cancelled')})" : event.name
+    event.cancelled? ? t('events.cancelled_title', name: event.name) : event.name
   end
 
   def event_details_summary(event)
@@ -69,9 +69,9 @@ module StatusesHelper
     ends_at_text = l(ends_at, format: ends_at.to_date == starts_at.to_date ? :time : :default)
 
     # Daylight saving time may start or end during the event
-    starts_at_text = starts_at.zone == ends_at.zone ? l(starts_at) : "#{l(starts_at)} #{starts_at.zone}"
+    starts_at_text = starts_at.zone == ends_at.zone ? l(starts_at) : t('events.time_with_zone', time: l(starts_at), zone: starts_at.zone)
 
-    "#{starts_at_text} – #{ends_at_text} #{ends_at.zone}"
+    t('events.time_range', starts_at: starts_at_text, ends_at: t('events.time_with_zone', time: ends_at_text, zone: ends_at.zone))
   end
 
   def status_classnames(status, is_quote)
@@ -101,8 +101,7 @@ module StatusesHelper
     "#{display_name(status.account)} (#{acct(status.account)})"
   end
 
-  # Apps cut link previews short, so events lead with when and where. The
-  # preview shows any image itself. A content warning hides the event
+  # A content warning hides the event
   def event_preview?(status)
     status.with_event? && status.spoiler_text.blank?
   end

@@ -37,6 +37,7 @@ module ContextHelper
       'timezone' => 'https://w3id.org/fep/8a8e/timezone',
       'joinMode' => 'https://w3id.org/fep/8a8e/joinMode',
       'eventStatus' => 'https://w3id.org/fep/8a8e/eventStatus',
+      'displayEndTime' => 'https://w3id.org/fep/8a8e/displayEndTime',
       'VirtualLocation' => 'https://schema.org/VirtualLocation',
     },
     quote_requests: { 'QuoteRequest' => 'https://w3id.org/fep/044f#QuoteRequest' },

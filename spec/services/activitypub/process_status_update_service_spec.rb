@@ -564,7 +564,7 @@ RSpec.describe ActivityPub::ProcessStatusUpdateService do
       end
 
       context 'when the event is cancelled' do
-        let(:payload) { event_payload.merge(eventStatus: 'EventCancelled') }
+        let(:payload) { event_payload.merge(eventStatus: 'EventCancelled', updated: '2021-09-08T22:39:25Z') }
 
         it 'marks the event as cancelled without removing the status' do
           expect { subject.call(status, json, json) }
@@ -577,28 +577,9 @@ RSpec.describe ActivityPub::ProcessStatusUpdateService do
       context 'when the event changes in an implicit update' do
         let(:payload) { event_payload }
 
-        it 'updates the event' do
+        it 'keeps the event, as changes must be recorded as edits' do
           expect { subject.call(status, json, json) }
-            .to change { status.event.reload.starts_at }.to('2026-12-12T15:30:00Z'.to_datetime)
-        end
-      end
-
-      context 'when the event is removed in an implicit update' do
-        let(:payload) { { '@context': 'https://www.w3.org/ns/activitystreams', id: 'https://example.com/statuses/1234', type: 'Note', content: 'Bring gloves!' } }
-
-        it 'removes the event' do
-          subject.call(status, json, json)
-
-          expect(status.reload.event).to be_nil
-        end
-      end
-
-      context 'when the event is missing from an implicit update' do
-        let(:payload) { event_payload.except(:startTime) }
-
-        it 'keeps the event' do
-          expect { subject.call(status, json, json) }
-            .to_not(change { status.reload.event })
+            .to_not(change { status.event.reload.starts_at })
         end
       end
     end

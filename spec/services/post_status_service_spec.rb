@@ -42,6 +42,16 @@ RSpec.describe PostStatusService do
 
       expect(status.event).to be_nil
     end
+
+    it 'keeps the event of a scheduled status until it is published', feature: :outgoing_events do
+      scheduled_status = subject.call(account, text: 'Bring gloves!', event:, scheduled_at: 2.hours.from_now)
+
+      expect(scheduled_status).to be_a ScheduledStatus
+
+      PublishScheduledStatusWorker.new.perform(scheduled_status.id)
+
+      expect(account.statuses.last.event).to have_attributes(name: 'Central Park cleanup')
+    end
   end
 
   context 'when scheduling a status' do

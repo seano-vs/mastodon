@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { fromJS } from 'immutable';
 
 import {
+  COMPOSE_POLL_ADD,
   COMPOSE_SET_STATUS,
   COMPOSE_UNMOUNT,
 } from '@/mastodon/actions/compose';
@@ -33,6 +34,16 @@ const statusToEdit = (overrides = {}) =>
   });
 
 describe('compose reducer with events', () => {
+  it('does not combine a poll and an event', () => {
+    const withEvent = composeReducer(initialState, addComposeEvent());
+    expect(
+      composeReducer(withEvent, { type: COMPOSE_POLL_ADD }).get('poll'),
+    ).toBeNull();
+
+    const withPoll = composeReducer(initialState, { type: COMPOSE_POLL_ADD });
+    expect(composeReducer(withPoll, addComposeEvent()).get('event')).toBeNull();
+  });
+
   it('ignores changes when there is no event', () => {
     const state = composeReducer(
       initialState,
@@ -120,10 +131,29 @@ describe('composer with events', () => {
     expect(selectComposerIsChanged(store.getState())).toBe(true);
   });
 
+  it('treats a post without text or an event as blank', () => {
+    store.dispatch(submitComposer());
+
+    expect(store.getState().composer.publishErrors).toContain('empty');
+  });
+
   it('does not treat a post with only an event as blank', () => {
     store.dispatch(addComposeEvent());
     store.dispatch(submitComposer());
 
     expect(store.getState().composer.publishErrors).not.toContain('empty');
+  });
+
+  it('shows an incomplete event until it is changed', () => {
+    store.dispatch(addComposeEvent());
+    store.dispatch(submitComposer());
+
+    expect(store.getState().composer.publishErrors).toEqual([
+      'event-incomplete',
+    ]);
+
+    store.dispatch(changeComposeEvent({ name: 'Central Park cleanup' }));
+
+    expect(store.getState().composer.publishErrors).toEqual([]);
   });
 });

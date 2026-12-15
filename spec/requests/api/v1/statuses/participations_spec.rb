@@ -102,6 +102,29 @@ RSpec.describe 'Participations', feature: :outgoing_events do
       expect(response.parsed_body[:event]).to include(participating: false)
     end
 
+    context 'when the post is no longer visible' do
+      before { status.update!(visibility: :private) }
+
+      it 'still withdraws the RSVP' do
+        expect { subject }
+          .to change { event.reload.participants_count }.from(1).to(0)
+
+        expect(response).to have_http_status(200)
+      end
+    end
+
+    context 'when the post is not visible and the user is not going' do
+      subject { post "/api/v1/statuses/#{private_status.id}/unparticipate", headers: headers }
+
+      let(:private_status) { Fabricate(:event, status: Fabricate(:status, visibility: :private)).status }
+
+      it 'returns http not found' do
+        subject
+
+        expect(response).to have_http_status(404)
+      end
+    end
+
     context 'when the post has no event' do
       subject { post "/api/v1/statuses/#{Fabricate(:status).id}/unparticipate", headers: headers }
 
