@@ -104,12 +104,8 @@ module StatusesHelper
     status.with_event? && status.spoiler_text.blank?
   end
 
-  # Signal cuts descriptions at this length without marking it
-  EVENT_PREVIEW_LENGTH = 500
-
   def event_status_description(status)
-    description = [event_details_summary(status.event), status.text].compact_blank.join("\n\n")
-    truncate(description, length: EVENT_PREVIEW_LENGTH, separator: ' ', omission: '…', escape: false)
+    [event_details_summary(status.event), status.text].compact_blank.join("\n\n")
   end
 
   # This logic should be kept in sync with https://github.com/mastodon/mastodon/blob/425311e1d95c8a64ddac6c724fca247b8b893a82/app/javascript/mastodon/features/status/components/card.jsx#L160
